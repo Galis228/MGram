@@ -139,9 +139,8 @@
 ### Уведомления: доставка
 63. **Push-уведомления через Firebase.** Сейчас в сборке заглушка `google-services.json`,
     поэтому пуши не приходят, когда MGram выгружен.
-    - Вы: создать проект в Firebase, добавить Android-приложение `com.mgram.messenger`,
-      скачать `google-services.json` и добавить его на GitHub как секрет
-      `MGRAM_GOOGLE_SERVICES_JSON`.
+    - ✅ Вы: проект Firebase создан, секрет `MGRAM_GOOGLE_SERVICES_JSON` добавлен на GitHub.
+      Локальных копий файла нет — проверять пуши на сборке из GitHub Actions.
     - Я: подключить файл к сборке (локально и в workflow), проверить получение токена
       и регистрацию на серверах Telegram (`account.registerDevice`, `token_type = 2`).
     - Риск: серверы Telegram могут не отправлять пуши в Firebase-проект стороннего клиента —
