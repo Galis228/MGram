@@ -218,6 +218,13 @@ def main():
                 os.makedirs(os.path.dirname(p), exist_ok=True)
                 raster(logo, px, name.endswith('_round')).save(p)
 
+    # Android 12+ splash screen icon (no icon background layer): the bubble logo in a circle
+    # of 72 units = the 160dp splash mask inside the 240dp icon area
+    logo = LOGOS[0]
+    write(os.path.join(RES, 'drawable', 'mgram_splash.xml'),
+          vector([('M18,54A36,36 0 1,0 90,54A36,36 0 1,0 18,54Z', logo['bg'], 'nonZero')]
+                 + [(d, c, 'nonZero') for d, c in logo['layers']], w=240))
+
     # status bar icon: white silhouette of the bubble M, cropped to the glyph
     mono = LOGOS[0]['mono']
     x0, y0, x1, y1 = mono.bounds
