@@ -6985,7 +6985,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             framerate = 30;
         }
 
-        boolean needCompress = avatarStartTime != -1 || info.cropState != null || info.mediaEntities != null || info.paintPath != null || info.filterState != null ||
+        boolean needCompress = info.mgramSpeed != 1f || avatarStartTime != -1 || info.cropState != null || info.mediaEntities != null || info.paintPath != null || info.filterState != null ||
                 resultWidth != originalWidth || resultHeight != originalHeight || rotationValue != 0 || info.roundVideo || startTime != -1 || !info.mixedSoundInfos.isEmpty();
 
 

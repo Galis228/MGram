@@ -600,6 +600,21 @@ public class FilterGLThread extends DispatchQueue {
         return object[0];
     }
 
+    /** MGram: shows another source picture of the same size (a LUT or face blur applied to it). */
+    public void mgramSetBitmap(Bitmap bitmap) {
+        postRunnable(() -> {
+            if (bitmap == null || bitmap.isRecycled() || filterShaders == null) {
+                return;
+            }
+            currentBitmap = bitmap;
+            filterShaders.setRenderData(currentBitmap, orientation, videoTexture[0], bitmap.getWidth(), bitmap.getHeight());
+            renderBufferWidth = filterShaders.getRenderBufferWidth();
+            renderBufferHeight = filterShaders.getRenderBufferHeight();
+            filterShaders.mgramSourceChanged();
+            drawRunnable.run();
+        });
+    }
+
     public void shutdown() {
         postRunnable(() -> {
             finish();

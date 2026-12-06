@@ -1945,6 +1945,12 @@ public class FilterShaders {
         return true;
     }
 
+    /** MGram: the source picture was replaced, the cached passes must be made again. */
+    public void mgramSourceChanged() {
+        hsvGenerated = false;
+        requestUpdateBlurTexture();
+    }
+
     public void onVideoFrameUpdate(float[] m) {
         videoMatrix = m;
         //videoFramesCount++;

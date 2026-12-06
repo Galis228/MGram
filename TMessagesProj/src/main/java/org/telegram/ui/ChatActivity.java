@@ -1712,6 +1712,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int attach_photo = 0;
     private final static int attach_gallery = 1;
     private final static int attach_video = 2;
+    public final static int ChatAttachAlertPhotoLayout_MGRAM_CAMERA = 1001;
 
 
     private final static int view_as_topics = 59;
@@ -14691,6 +14692,22 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void processSelectedAttach(int which) {
+        if (which == ChatAttachAlertPhotoLayout_MGRAM_CAMERA) {
+            // MGram: the camera with the phone's extensions; the picture comes back like a system camera's
+            if (Build.VERSION.SDK_INT >= 23 && getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 19);
+                return;
+            }
+            File image = AndroidUtilities.generatePicturePath();
+            if (image == null) {
+                return;
+            }
+            currentPicturePath = image.getAbsolutePath();
+            Intent intent = new Intent(getParentActivity(), MGramCameraActivity.class);
+            intent.putExtra(MGramCameraActivity.EXTRA_OUTPUT, image.getAbsolutePath());
+            startActivityForResult(intent, 0);
+            return;
+        }
         if (which == attach_photo) {
             if (Build.VERSION.SDK_INT >= 23 && getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 19);

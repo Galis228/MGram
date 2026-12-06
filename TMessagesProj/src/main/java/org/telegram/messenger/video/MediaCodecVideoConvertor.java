@@ -196,12 +196,14 @@ public class MediaCodecVideoConvertor {
 
                     if (isWebm) {
                         muxer = new Muxer(new MediaMuxer(cacheFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM));
+                        muxer.speed = convertVideoParams.speed;
                     } else {
                         Mp4Movie movie = new Mp4Movie();
                         movie.setCacheFile(cacheFile);
                         movie.setRotation(0);
                         movie.setSize(resultWidth, resultHeight);
                         muxer = new Muxer(new MP4Builder().createMovie(movie, isSecret, outputMimeType.equals("video/hevc")));
+                        muxer.speed = convertVideoParams.speed;
                     }
 
                     int audioTrackIndex = -1;
@@ -550,12 +552,14 @@ public class MediaCodecVideoConvertor {
 
                             if (isWebm) {
                                 muxer = new Muxer(new MediaMuxer(cacheFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM));
+                                muxer.speed = convertVideoParams.speed;
                             } else {
                                 Mp4Movie movie = new Mp4Movie();
                                 movie.setCacheFile(cacheFile);
                                 movie.setRotation(0);
                                 movie.setSize(resultWidth, resultHeight);
                                 muxer = new Muxer(new MP4Builder().createMovie(movie, isSecret, outputMimeType.equals("video/hevc")));
+                                muxer.speed = convertVideoParams.speed;
                             }
 
                             if (audioIndex >= 0) {
@@ -927,6 +931,7 @@ public class MediaCodecVideoConvertor {
                     movie.setRotation(0);
                     movie.setSize(resultWidth, resultHeight);
                     muxer = new Muxer(new MP4Builder().createMovie(movie, isSecret, false));
+                    muxer.speed = convertVideoParams.speed;
                     readAndWriteTracks(extractor, muxer, info, startTime, endTime, duration, cacheFile, bitrate != -1 && !muted);
                 }
             }
@@ -1201,6 +1206,7 @@ public class MediaCodecVideoConvertor {
     }
 
     public static class Muxer {
+        public float speed = 1f;
 
         public final MP4Builder mp4Builder;
         public final MediaMuxer mediaMuxer;
@@ -1227,6 +1233,12 @@ public class MediaCodecVideoConvertor {
 
         // Synchronized: video is written by the converter thread and copied audio by DecoderFeeder.
         public synchronized long writeSampleData(int trackIndex, ByteBuffer byteBuf, MediaCodec.BufferInfo bufferInfo, boolean writeLength) throws Exception {
+            if (speed != 1f && speed > 0) {
+                // MGram: change the playback speed by scaling the timestamps
+                MediaCodec.BufferInfo scaled = new MediaCodec.BufferInfo();
+                scaled.set(bufferInfo.offset, bufferInfo.size, (long) (bufferInfo.presentationTimeUs / speed), bufferInfo.flags);
+                bufferInfo = scaled;
+            }
             if (mediaMuxer != null) {
                 if (!started) {
                     mediaMuxer.start();
@@ -1760,6 +1772,7 @@ public class MediaCodecVideoConvertor {
         Integer gradientTopColor;
         Integer gradientBottomColor;
         boolean muted;
+        float speed = 1f;
         float volume;
         boolean isStory;
         StoryEntry.HDRInfo hdrInfo;
@@ -1813,6 +1826,10 @@ public class MediaCodecVideoConvertor {
             params.gradientTopColor = info.gradientTopColor;
             params.gradientBottomColor = info.gradientBottomColor;
             params.muted = info.muted;
+            params.speed = info.mgramSpeed > 0 ? info.mgramSpeed : 1f;
+            if (params.speed != 1f) {
+                params.muted = true; // MGram: the audio is not stretched, the sped-up video goes without sound
+            }
             params.volume = info.volume;
             params.isStory = info.isStory;
             params.hdrInfo = info.hdrInfo;

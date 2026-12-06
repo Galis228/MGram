@@ -45,6 +45,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MGramEditor;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
@@ -136,6 +137,18 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
     private ImageView tuneItem;
     private ImageView blurItem;
     private ImageView curveItem;
+    // MGram: the "Filters" tab: ready-made looks, own presets, LUT files, face blur, apply to all photos
+    private ImageView mgramLooksItem;
+    private android.widget.HorizontalScrollView mgramLooksLayout;
+    private LinearLayout mgramLooksRow;
+    private boolean mgramIsVideo;
+    private Bitmap mgramSourceBitmap;
+    private MGramEditor.Extra mgramExtra = new MGramEditor.Extra();
+    private MGramEditor.Extra mgramInitialExtra = new MGramEditor.Extra();
+    private String mgramSelectedLook;
+    private int mgramExtraJob;
+    /** Set by the photo viewer when several photos are selected: applies the current edit to the others. */
+    public Utilities.Callback<MediaController.SavedFilterState> mgramApplyToAll;
 
     private Bitmap bitmapToEdit;
     private Bitmap bitmapMask;
@@ -396,6 +409,14 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             filtersEmpty = true;
         }
         bitmapToEdit = bitmap;
+        mgramSourceBitmap = bitmap;
+        mgramIsVideo = videoTextureView != null;
+        MGramEditor.Extra savedExtra = MGramEditor.getExtra(state);
+        if (savedExtra != null && !mgramIsVideo) {
+            mgramExtra = savedExtra.copy();
+            mgramInitialExtra = savedExtra.copy();
+            mgramRebuildSource(false);
+        }
         bitmapMask = mask;
         orientation = rotation;
 
@@ -538,6 +559,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             ThemeBind.colorFilter(tuneItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             blurItem.setColorFilter(null);
             curveItem.setColorFilter(null);
+            if (mgramLooksItem != null) mgramLooksItem.setColorFilter(null);
             switchMode();
         });
 
@@ -551,6 +573,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             tuneItem.setColorFilter(null);
             ThemeBind.colorFilter(blurItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             curveItem.setColorFilter(null);
+            if (mgramLooksItem != null) mgramLooksItem.setColorFilter(null);
             switchMode();
         });
         if (videoTextureView != null) {
@@ -567,6 +590,22 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             tuneItem.setColorFilter(null);
             blurItem.setColorFilter(null);
             ThemeBind.colorFilter(curveItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            if (mgramLooksItem != null) mgramLooksItem.setColorFilter(null);
+            switchMode();
+        });
+
+        mgramLooksItem = new ImageView(context);
+        mgramLooksItem.setScaleType(ImageView.ScaleType.CENTER);
+        mgramLooksItem.setImageResource(R.drawable.msg_colors);
+        mgramLooksItem.setBackgroundDrawable(Theme.createSelectorDrawable(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR));
+        mgramLooksItem.setContentDescription(LocaleController.getString(R.string.MGramEditorLooks));
+        linearLayout.addView(mgramLooksItem, LayoutHelper.createLinear(56, 48));
+        mgramLooksItem.setOnClickListener(v -> {
+            selectedTool = 3;
+            tuneItem.setColorFilter(null);
+            blurItem.setColorFilter(null);
+            curveItem.setColorFilter(null);
+            ThemeBind.colorFilter(mgramLooksItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             switchMode();
         });
 
@@ -685,6 +724,15 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
 
         updateSelectedBlurType();
 
+        mgramLooksLayout = new android.widget.HorizontalScrollView(context);
+        mgramLooksLayout.setHorizontalScrollBarEnabled(false);
+        mgramLooksLayout.setVisibility(INVISIBLE);
+        mgramLooksRow = new LinearLayout(context);
+        mgramLooksRow.setOrientation(LinearLayout.HORIZONTAL);
+        mgramLooksRow.setPadding(AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12), 0);
+        mgramLooksLayout.addView(mgramLooksRow, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        toolsView.addView(mgramLooksLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.TOP, 0, 40 + (!ownLayout ? 40 : 0), 0, 0));
+
         if (Build.VERSION.SDK_INT >= 21 && !inBubbleMode && ownLayout) {
             if (ownsTextureView) {
                 ((LayoutParams) textureView.getLayoutParams()).topMargin = AndroidUtilities.statusBarHeight;
@@ -747,6 +795,198 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
         updateFiltersEmpty();
     }
 
+    // ---------- MGram: Filters tab ----------
+
+    private static boolean mgramSameExtra(MGramEditor.Extra a, MGramEditor.Extra b) {
+        return android.text.TextUtils.equals(a.lut, b.lut) && a.faces == b.faces;
+    }
+
+    private TextView mgramChip(CharSequence text, boolean selected, View.OnClickListener click) {
+        TextView chip = new TextView(getContext());
+        chip.setText(text);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        chip.setGravity(Gravity.CENTER);
+        chip.setSingleLine(true);
+        chip.setTextColor(selected ? 0xff000000 : 0xffffffff);
+        chip.setPadding(AndroidUtilities.dp(14), 0, AndroidUtilities.dp(14), 0);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(AndroidUtilities.dp(16));
+        bg.setColor(selected ? getThemedColor(Theme.key_chat_editMediaButton) : 0x33ffffff);
+        chip.setBackground(bg);
+        chip.setOnClickListener(click);
+        mgramLooksRow.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 34, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+        return chip;
+    }
+
+    private void mgramDivider() {
+        View v = new View(getContext());
+        v.setBackgroundColor(0x33ffffff);
+        mgramLooksRow.addView(v, LayoutHelper.createLinear(1, 24, Gravity.CENTER_VERTICAL, 4, 0, 12, 0));
+    }
+
+    private void mgramFillLooks() {
+        if (mgramLooksRow == null) {
+            return;
+        }
+        mgramLooksRow.removeAllViews();
+        mgramChip(LocaleController.getString(R.string.MGramEditorOriginal), mgramSelectedLook == null && filtersEmpty, v -> {
+            mgramApplyLook(new MGramEditor.Look(), null);
+            if (!mgramExtra.isEmpty()) {
+                mgramExtra = new MGramEditor.Extra();
+                mgramRebuildSource(true);
+            }
+        });
+        for (MGramEditor.Look look : MGramEditor.getBuiltInLooks()) {
+            final String key = "b:" + look.nameRes;
+            mgramChip(look.title(), key.equals(mgramSelectedLook), v -> mgramApplyLook(look, key));
+        }
+        for (MGramEditor.Look look : MGramEditor.getPresets()) {
+            final String key = "p:" + look.name;
+            TextView chip = mgramChip("★ " + look.title(), key.equals(mgramSelectedLook), v -> mgramApplyLook(look, key));
+            chip.setOnLongClickListener(v -> {
+                org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext(), resourcesProvider);
+                b.setTitle(look.title());
+                b.setMessage(LocaleController.getString(R.string.MGramEditorDeletePreset));
+                b.setPositiveButton(LocaleController.getString(R.string.Delete), (d, w) -> {
+                    MGramEditor.removePreset(look.name);
+                    mgramFillLooks();
+                });
+                b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+                b.show();
+                return true;
+            });
+        }
+        mgramChip("＋ " + LocaleController.getString(R.string.MGramEditorSavePreset), false, v -> mgramSavePreset());
+        if (!mgramIsVideo && mgramSourceBitmap != null) {
+            mgramDivider();
+            mgramChip(LocaleController.getString(R.string.MGramEditorBlurFaces), mgramExtra.faces, v -> {
+                mgramExtra.faces = !mgramExtra.faces;
+                mgramRebuildSource(true);
+                mgramFillLooks();
+            });
+            for (String lut : MGramEditor.getLutNames()) {
+                mgramChip("LUT · " + lut, lut.equals(mgramExtra.lut), v -> {
+                    mgramExtra.lut = lut.equals(mgramExtra.lut) ? null : lut;
+                    mgramRebuildSource(true);
+                    mgramFillLooks();
+                });
+            }
+            mgramChip("＋ LUT", false, v -> android.widget.Toast.makeText(getContext(), LocaleController.getString(R.string.MGramEditorLutHint), android.widget.Toast.LENGTH_LONG).show());
+        }
+        if (mgramApplyToAll != null) {
+            mgramDivider();
+            mgramChip(LocaleController.getString(R.string.MGramEditorApplyAll), false, v -> mgramApplyToAll.run(getSavedFilterState()));
+        }
+    }
+
+    private void mgramApplyLook(MGramEditor.Look look, String key) {
+        enhanceValue = look.enhance;
+        exposureValue = look.exposure;
+        contrastValue = look.contrast;
+        saturationValue = look.saturation;
+        warmthValue = look.warmth;
+        fadeValue = look.fade;
+        highlightsValue = look.highlights;
+        shadowsValue = look.shadows;
+        vignetteValue = look.vignette;
+        grainValue = mgramIsVideo ? 0 : look.grain;
+        sharpenValue = look.sharpen;
+        tintShadowsColor = 0;
+        tintHighlightsColor = 0;
+        mgramSelectedLook = key;
+        if (recyclerListView != null && recyclerListView.getAdapter() != null) {
+            recyclerListView.getAdapter().notifyDataSetChanged();
+        }
+        updateFiltersEmpty();
+        if (eglThread != null) {
+            eglThread.requestRender(false);
+        }
+        mgramFillLooks();
+    }
+
+    private void mgramSavePreset() {
+        Context context = getContext();
+        EditTextBoldCursor editText = new EditTextBoldCursor(context);
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        editText.setHint(LocaleController.getString(R.string.MGramEditorPresetName));
+        editText.setSingleLine(true);
+        editText.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(getThemedColor(Theme.key_dialogTextHint));
+        editText.setLineColors(getThemedColor(Theme.key_dialogInputField), getThemedColor(Theme.key_dialogInputFieldActivated), getThemedColor(Theme.key_text_RedBold));
+        FrameLayout frame = new FrameLayout(context);
+        frame.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 22, 0, 22, 0));
+        org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider);
+        b.setTitle(LocaleController.getString(R.string.MGramEditorSavePreset));
+        b.setMessage(LocaleController.getString(R.string.MGramEditorSavePresetInfo));
+        b.setView(frame);
+        b.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            String name = editText.getText().toString().trim();
+            if (name.isEmpty()) {
+                name = LocaleController.getString(R.string.MGramEditorPreset) + " " + (MGramEditor.getPresets().size() + 1);
+            }
+            MGramEditor.Look look = new MGramEditor.Look();
+            look.name = name;
+            look.enhance = enhanceValue;
+            look.exposure = exposureValue;
+            look.contrast = contrastValue;
+            look.saturation = saturationValue;
+            look.warmth = warmthValue;
+            look.fade = fadeValue;
+            look.highlights = highlightsValue;
+            look.shadows = shadowsValue;
+            look.vignette = vignetteValue;
+            look.grain = grainValue;
+            look.sharpen = sharpenValue;
+            MGramEditor.addPreset(look);
+            mgramSelectedLook = "p:" + name;
+            mgramFillLooks();
+        });
+        b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        b.show();
+    }
+
+    /** Makes the source picture with the LUT and the face blur in the background and shows it. */
+    private void mgramRebuildSource(boolean showResult) {
+        final Bitmap source = mgramSourceBitmap;
+        if (source == null || source.isRecycled()) {
+            return;
+        }
+        final int job = ++mgramExtraJob;
+        final MGramEditor.Extra extra = mgramExtra.copy();
+        Utilities.globalQueue.postRunnable(() -> {
+            Bitmap result = source;
+            int faces = -1;
+            try {
+                if (extra.lut != null) {
+                    result = MGramEditor.applyLut(result, MGramEditor.loadLut(extra.lut));
+                }
+                if (extra.faces) {
+                    if (result == source) {
+                        result = source.copy(Bitmap.Config.ARGB_8888, true);
+                    }
+                    faces = MGramEditor.blurFaces(result);
+                }
+            } catch (Throwable e) {
+                org.telegram.messenger.FileLog.e(e);
+            }
+            final Bitmap finalResult = result;
+            final int finalFaces = faces;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (job != mgramExtraJob) {
+                    return;
+                }
+                bitmapToEdit = finalResult;
+                if (eglThread != null) {
+                    eglThread.mgramSetBitmap(finalResult);
+                }
+                updateFiltersEmpty();
+                if (showResult && finalFaces == 0) {
+                    android.widget.Toast.makeText(getContext(), LocaleController.getString(R.string.MGramEditorNoFaces), android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
     public MediaController.SavedFilterState getSavedFilterState() {
         MediaController.SavedFilterState state = new MediaController.SavedFilterState();
         state.enhanceValue = enhanceValue;
@@ -769,6 +1009,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
         state.blurExcludePoint = blurExcludePoint;
         state.blurExcludeBlurSize = blurExcludeBlurSize;
         state.blurAngle = blurAngle;
+        MGramEditor.setExtra(state, mgramExtra);
         return lastState = state;
     }
 
@@ -788,10 +1029,11 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
                     softenSkinValue != lastState.softenSkinValue ||
                     tintHighlightsColor != lastState.tintHighlightsColor ||
                     tintShadowsColor != lastState.tintShadowsColor ||
+                    !mgramSameExtra(mgramExtra, mgramInitialExtra) ||
                     !curvesToolValue.shouldBeSkipped();
         } else {
             return enhanceValue != 0 || contrastValue != 0 || highlightsValue != 0 || exposureValue != 0 || warmthValue != 0 || saturationValue != 0 || vignetteValue != 0 ||
-                    shadowsValue != 0 || grainValue != 0 || sharpenValue != 0 || fadeValue != 0 || softenSkinValue != 0 || tintHighlightsColor != 0 || tintShadowsColor != 0 || !curvesToolValue.shouldBeSkipped();
+                    shadowsValue != 0 || grainValue != 0 || sharpenValue != 0 || fadeValue != 0 || softenSkinValue != 0 || tintHighlightsColor != 0 || tintShadowsColor != 0 || !curvesToolValue.shouldBeSkipped() || !mgramExtra.isEmpty();
         }
     }
 
@@ -886,10 +1128,23 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             Math.abs(grainValue) < 0.1f &&
             blurType == 0 &&
             Math.abs(sharpenValue) < 0.1f &&
-            curvesToolValue.shouldBeSkipped();
+            curvesToolValue.shouldBeSkipped() &&
+            mgramExtra.isEmpty();
     }
 
     public void switchMode() {
+        if (mgramLooksLayout != null) {
+            mgramLooksLayout.setVisibility(selectedTool == 3 ? VISIBLE : INVISIBLE);
+        }
+        if (selectedTool == 3) {
+            recyclerListView.setVisibility(INVISIBLE);
+            blurLayout.setVisibility(INVISIBLE);
+            blurControl.setVisibility(INVISIBLE);
+            curveLayout.setVisibility(INVISIBLE);
+            curvesControl.setVisibility(INVISIBLE);
+            mgramFillLooks();
+            return;
+        }
         if (selectedTool == 0) {
             blurControl.setVisibility(INVISIBLE);
             blurLayout.setVisibility(INVISIBLE);

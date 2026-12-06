@@ -1,3 +1,12 @@
+# 16
+Camera choice: MGram Settings → Media → Camera in chats — standard, the phone camera (for example Google Camera) or built-in with the phone's modes: night, HDR, portrait, retouch
+Filters tab in the photo and video editor: 9 ready-made filters and your own presets
+LUT filters (.cube): add them in MGram Settings → Media
+Blur faces with one tap in the Filters tab
+Apply to all photos: one edit for the whole album
+Video speed when sending — from 0.25× to 4× (the 1× button in the editor)
+Save a frame of a video as a photo: ⋮ → Save frame
+A cut-out object can be saved as PNG
 # 15
 How it works guide: MGram Settings → Security — the fake passcode, hidden and locked chats step by step
 Hidden chats are no longer found in search and send no notifications

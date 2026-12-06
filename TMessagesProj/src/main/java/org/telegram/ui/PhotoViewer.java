@@ -176,6 +176,7 @@ import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MGramEditor;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
@@ -2152,6 +2153,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private final static int gallery_menu_chromecast = 24;
     private final static int gallery_menu_create_sticker = 25;
     private final static int gallery_menu_live_captions = 126;
+    private final static int gallery_menu_mgram_frame = 300;
 
     // Live captions of the video being watched (VideoPlayerCaptions): their item in the player's menu, as in calls
     private org.telegram.ui.Components.VideoPlayerCaptions playerCaptions;
@@ -4984,6 +4986,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         return;
                     }
                     closePhoto(true, false);
+                } else if (id == gallery_menu_mgram_frame) {
+                    mgramSaveFrame();
                 } else if (id == gallery_menu_save) {
                     if (pageBlocksAdapter != null && !allowShare) {
                         return;
@@ -6031,6 +6035,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         allMediaItem = menuItem.addSubItem(gallery_menu_showall, R.drawable.msg_media, getString(R.string.ShowAllMedia));
         allMediaItem.setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_savegif, R.drawable.msg_gif, getString(R.string.SaveToGIFs)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(gallery_menu_mgram_frame, R.drawable.msg_photos, getString(R.string.MGramSaveFrame)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.hideSubItem(gallery_menu_mgram_frame);
+        menuItem.mgramBeforeShow = () -> {
+            // MGram: "Save frame" for videos that may be saved
+            boolean show = isCurrentVideo && videoTextureView != null && videoTextureView.isAvailable() && galleryButton != null && galleryButton.getVisibility() == View.VISIBLE;
+            if (show) {
+                menuItem.showSubItem(gallery_menu_mgram_frame);
+            } else {
+                menuItem.hideSubItem(gallery_menu_mgram_frame);
+            }
+        };
         menuItem.addSubItem(gallery_menu_showinchat, R.drawable.msg_message, getString(R.string.ShowInChat)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_create_sticker, R.drawable.msg_sticker, getString(R.string.CreateSticker)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_reply, R.drawable.menu_reply, getString(R.string.Reply)).setColors(0xfffafafa, 0xfffafafa);
@@ -7395,6 +7410,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         });
         btnLayout.addView(restoreBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36));
 
+        mgramPngBtn = new TextView(parentActivity);
+        mgramPngBtn.setText("PNG");
+        mgramPngBtn.setTextColor(0xffffffff);
+        mgramPngBtn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        mgramPngBtn.setTypeface(AndroidUtilities.bold());
+        mgramPngBtn.setGravity(Gravity.CENTER);
+        mgramPngBtn.setPadding(dp(14), 0, dp(14), 0);
+        mgramPngBtn.setBackground(Theme.createRoundRectDrawable(dp(18), 0x66000000));
+        mgramPngBtn.setContentDescription(getString(R.string.MGramSavePng));
+        mgramPngBtn.setOnClickListener(v -> mgramSavePng());
+        mgramPngBtn.setVisibility(View.GONE);
+        btnLayout.addView(new Space(parentActivity), LayoutHelper.createLinear(12, LayoutHelper.MATCH_PARENT));
+        btnLayout.addView(mgramPngBtn, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36));
+
         containerView.addView(btnLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.CENTER));
 
         undoBtn = new BlurButton();
@@ -7732,7 +7761,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         });
         paintItem.setContentDescription(getString("AccDescrPhotoEditor", R.string.AccDescrPhotoEditor));
 
-        compressItem = new VideoCompressButton(parentActivity);
+        compressItem = new VideoCompressButton(parentActivity) {
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                mgramSyncSpeedItem();
+            }
+        };
         compressItem.setTag(1);
         compressItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
 
@@ -7740,6 +7775,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         compressItem.setState(videoConvertSupported && compressionsCount > 1, muteVideo, Math.min(resultWidth, resultHeight));
         compressItem.setContentDescription(getString("AccDescrVideoQuality", R.string.AccDescrVideoQuality));
         itemsLayout.addView(compressItem, LayoutHelper.createLinear(48, 48));
+
+        mgramSpeedItem = new TextView(parentActivity);
+        mgramSpeedItem.setTextColor(0xffffffff);
+        mgramSpeedItem.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        mgramSpeedItem.setTypeface(AndroidUtilities.bold());
+        mgramSpeedItem.setGravity(Gravity.CENTER);
+        mgramSpeedItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
+        mgramSpeedItem.setContentDescription(getString(R.string.MGramVideoSpeed));
+        mgramSpeedItem.setVisibility(View.GONE);
+        itemsLayout.addView(mgramSpeedItem, LayoutHelper.createLinear(48, 48));
+        mgramSpeedItem.setOnClickListener(v -> mgramPickSpeed());
+        mgramSyncSpeedItem();
         compressItem.setOnClickListener(v -> {
             if (isCaptionOpen() || muteVideo) {
                 return;
@@ -9971,7 +10018,206 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             videoEditedInfo.originalBitrate = originalBitrate;
         }
         videoEditedInfo.muted = muteVideo || sendPhotoType == SELECT_TYPE_AVATAR;
+        final float mgramSpeed = sendPhotoType == SELECT_TYPE_AVATAR ? 1f : MGramEditor.getSpeed(mgramCurrentEntry());
+        if (mgramSpeed != 1f) {
+            videoEditedInfo.mgramSpeed = mgramSpeed;
+            videoEditedInfo.estimatedDuration = Math.max(1, (long) (videoEditedInfo.estimatedDuration / mgramSpeed));
+            videoEditedInfo.estimatedSize = Math.max(1, (long) (videoEditedInfo.estimatedSize / mgramSpeed));
+        }
         return videoEditedInfo;
+    }
+
+    // ---------- MGram: video speed, frame as photo, PNG, apply to all photos ----------
+
+    private TextView mgramSpeedItem;
+    private TextView mgramPngBtn;
+
+    private Object mgramCurrentEntry() {
+        return currentIndex >= 0 && currentIndex < imagesArrLocals.size() ? imagesArrLocals.get(currentIndex) : null;
+    }
+
+    private void mgramSyncSpeedItem() {
+        if (mgramSpeedItem == null || compressItem == null) {
+            return;
+        }
+        boolean show = compressItem.getVisibility() == View.VISIBLE && isCurrentVideo && videoConvertSupported && sendPhotoType != SELECT_TYPE_AVATAR && !sendPhotoTypeIsGif;
+        mgramSpeedItem.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            float speed = MGramEditor.getSpeed(mgramCurrentEntry());
+            mgramSpeedItem.setText(MGramEditor.formatSpeed(speed));
+            mgramSpeedItem.setTextColor(speed != 1f ? getThemedColor(Theme.key_chat_editMediaButton) : 0xffffffff);
+            if (videoPlayer != null) {
+                videoPlayer.setPlaybackSpeed(speed);
+            }
+        }
+    }
+
+    private void mgramPickSpeed() {
+        if (parentActivity == null || isCaptionOpen()) {
+            return;
+        }
+        final Object entry = mgramCurrentEntry();
+        CharSequence[] labels = new CharSequence[MGramEditor.SPEEDS.length];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = MGramEditor.formatSpeed(MGramEditor.SPEEDS[i]);
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
+        builder.setTitle(getString(R.string.MGramVideoSpeed));
+        builder.setItems(labels, (d, which) -> {
+            float speed = MGramEditor.SPEEDS[which];
+            MGramEditor.setSpeed(entry, speed);
+            if (entry instanceof MediaController.MediaEditState) {
+                ((MediaController.MediaEditState) entry).editedInfo = getCurrentVideoEditedInfo();
+            }
+            mgramSyncSpeedItem();
+            if (speed != 1f) {
+                BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.info, getString(R.string.MGramVideoSpeedInfo)).show();
+            }
+        });
+        showAlertDialog(builder);
+    }
+
+    private void mgramSaveFrame() {
+        if (videoTextureView == null || parentActivity == null) {
+            return;
+        }
+        int w = videoTextureView.getWidth(), h = videoTextureView.getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        float scale = Math.max(1f, 1920f / Math.max(w, h));
+        Bitmap frame = videoTextureView.getBitmap((int) (w * scale), (int) (h * scale));
+        if (frame == null) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File file = new File(AndroidUtilities.getCacheDir(), "MGram_frame_" + System.currentTimeMillis() + ".jpg");
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    frame.compress(Bitmap.CompressFormat.JPEG, 95, out);
+                }
+                AndroidUtilities.runOnUIThread(() -> MediaController.saveFile(file.getAbsolutePath(), parentActivity, 0, null, "image/jpeg", uri -> {
+                    if (containerView != null) {
+                        BulletinFactory.createSaveToGalleryBulletin(containerView, false, 0xf9222222, 0xffffffff).show();
+                    }
+                }));
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
+    private void mgramSavePng() {
+        Bitmap bitmap = centerImage.getBitmap();
+        if (bitmap == null || parentActivity == null) {
+            return;
+        }
+        final Bitmap copy = bitmap.copy(Bitmap.Config.ARGB_8888, false);
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File file = new File(AndroidUtilities.getCacheDir(), "MGram_cutout_" + System.currentTimeMillis() + ".png");
+                try (FileOutputStream out = new FileOutputStream(file)) {
+                    copy.compress(Bitmap.CompressFormat.PNG, 100, out);
+                }
+                AndroidUtilities.runOnUIThread(() -> MediaController.saveFile(file.getAbsolutePath(), parentActivity, 0, file.getName(), "image/png", uri -> {
+                    if (containerView != null) {
+                        BulletinFactory.createSaveToGalleryBulletin(containerView, false, 0xf9222222, 0xffffffff).show();
+                    }
+                }));
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        });
+    }
+
+    private void mgramSetupApplyAll() {
+        if (photoFilterView == null || isCurrentVideo || placeProvider == null || sendPhotoType != 0) {
+            return;
+        }
+        HashMap<Object, Object> selected = placeProvider.getSelectedPhotos();
+        ArrayList<Object> order = placeProvider.getSelectedPhotosOrder();
+        if (selected == null || order == null || selected.size() < 2) {
+            return;
+        }
+        final Object current = mgramCurrentEntry();
+        photoFilterView.mgramApplyToAll = state -> {
+            ArrayList<MediaController.PhotoEntry> targets = new ArrayList<>();
+            int skipped = 0;
+            for (Object key : order) {
+                Object o = selected.get(key);
+                if (!(o instanceof MediaController.PhotoEntry) || o == current) {
+                    continue;
+                }
+                MediaController.PhotoEntry e = (MediaController.PhotoEntry) o;
+                if (e.isVideo || e.paintPath != null || TextUtils.isEmpty(e.path)) {
+                    skipped++;
+                    continue;
+                }
+                targets.add(e);
+            }
+            if (targets.isEmpty()) {
+                BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.info, getString(R.string.MGramEditorApplyAllNone)).show();
+                return;
+            }
+            final int skippedFinal = skipped;
+            final AlertDialog progress = new AlertDialog(parentActivity, AlertDialog.ALERT_TYPE_SPINNER);
+            progress.setCanCancel(false);
+            progress.show();
+            final MGramEditor.Extra extra = MGramEditor.getExtra(state);
+            final Bitmap.CompressFormat format = getCompressFormat();
+            Utilities.globalQueue.postRunnable(() -> {
+                final ArrayList<String[]> results = new ArrayList<>();
+                for (MediaController.PhotoEntry e : targets) {
+                    String[] paths = null;
+                    try {
+                        Bitmap src = ImageLoader.loadBitmap(e.path, null, AndroidUtilities.getPhotoSize(true), AndroidUtilities.getPhotoSize(true), true);
+                        if (src != null) {
+                            Bitmap filtered = MGramEditor.renderFilters(MGramEditor.applyExtra(src, extra), state);
+                            TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(filtered, format, AndroidUtilities.getPhotoSize(true), AndroidUtilities.getPhotoSize(true), 87, false, 101, 101);
+                            String filterPath = FileLoader.getInstance(currentAccount).getPathToAttach(size, true).toString();
+                            Bitmap b = e.cropState != null ? createCroppedBitmap(filtered, e.cropState, null, true) : filtered;
+                            size = ImageLoader.scaleAndSaveImage(b, format, AndroidUtilities.getPhotoSize(), AndroidUtilities.getPhotoSize(), 87, false, 101, 101);
+                            String imagePath = FileLoader.getInstance(currentAccount).getPathToAttach(size, true).toString();
+                            size = ImageLoader.scaleAndSaveImage(b, format, thumbSize, thumbSize, 83, false, 101, 101);
+                            String thumbPath = FileLoader.getInstance(currentAccount).getPathToAttach(size, true).toString();
+                            paths = new String[]{filterPath, imagePath, thumbPath};
+                        }
+                    } catch (Throwable t) {
+                        FileLog.e(t);
+                    }
+                    results.add(paths);
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    int done = 0;
+                    for (int i = 0; i < targets.size(); i++) {
+                        String[] paths = results.get(i);
+                        if (paths == null) {
+                            continue;
+                        }
+                        MediaController.PhotoEntry e = targets.get(i);
+                        e.filterPath = paths[0];
+                        e.imagePath = paths[1];
+                        e.thumbPath = paths[2];
+                        e.savedFilterState = state;
+                        e.isFiltered = true;
+                        int index = imagesArrLocals.indexOf(e);
+                        if (index >= 0 && placeProvider != null) {
+                            placeProvider.updatePhotoAtIndex(index);
+                        }
+                        done++;
+                    }
+                    try {
+                        progress.dismiss();
+                    } catch (Exception ignore) {
+                    }
+                    String text = LocaleController.formatPluralString("MGramEditorAppliedTo", done);
+                    if (skippedFinal > 0) {
+                        text += "\n" + LocaleController.formatString(R.string.MGramEditorAppliedSkipped, skippedFinal);
+                    }
+                    BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.done, text).show();
+                });
+            });
+        };
     }
 
     private boolean supportsSendingNewEntities() {
@@ -12560,6 +12806,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 Bitmap bitmapMask = stickerMakerView.getSegmentedDarkMaskImage();
                 photoFilterView = new PhotoFilterView(parentActivity, filterVideo ? (VideoEditTextureView) videoTextureView : null, bitmap, bitmapMask, orientation, state, filterVideo ? null : paintingOverlay, hasFaces, !filterVideo && (editState.cropState != null && editState.cropState.mirrored || cropTransform.isMirrored()), true, null, resourcesProvider);
                 containerView.addView(photoFilterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+                mgramSetupApplyAll();
                 photoFilterView.getDoneTextView().setOnClickListener(v -> {
                     applyCurrentEditMode();
                     switchToEditMode(EDIT_MODE_NONE);
@@ -15625,6 +15872,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
         eraseBtn.setTag(show ? 1 : null);
+        if (mgramPngBtn != null) {
+            mgramPngBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void showEditCaption(boolean show, boolean animated) {

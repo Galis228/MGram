@@ -29,6 +29,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MGramConfig;
+import org.telegram.messenger.Utilities;
+import org.telegram.messenger.MGramEditor;
 import org.telegram.messenger.MGramPrivacy;
 import org.telegram.messenger.MGramUpdater;
 import org.telegram.messenger.MessagesController;
@@ -94,6 +96,11 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_GUIDE_PASSCODE = 51;
     private static final int BUTTON_GUIDE_FAKE_PIN = 52;
     private static final int BUTTON_UI_SCALE = 53;
+    private static final int BUTTON_CAMERA = 54;
+    private static final int BUTTON_LUT_IMPORT = 55;
+    private static final int LUT_ITEM = 20000;
+    private static final int REQUEST_LUT = 4402;
+    private final ArrayList<String> lutNames = new ArrayList<>();
     private static final int REQUEST_IMPORT = 4401;
     // hidden chats list: 10000 + index
     private static final int HIDDEN_CHAT = 10000;
@@ -392,6 +399,18 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(sw(TG_AUTOPLAY_VIDEO, getString(R.string.MGramAutoplayVideo)));
         items.add(sw(TG_ANIMATED_STICKERS, getString(R.string.MGramAnimatedStickers)));
         items.add(UItem.asShadow(null));
+        items.add(UItem.asHeader(getString(R.string.MGramCameraHeader)));
+        items.add(UItem.asButton(BUTTON_CAMERA, getString(R.string.MGramCamera), cameraModeName(MGramEditor.getCameraMode())));
+        items.add(UItem.asShadow(getString(R.string.MGramCameraInfo)));
+        items.add(UItem.asHeader(getString(R.string.MGramLutHeader)));
+        lutNames.clear();
+        lutNames.addAll(MGramEditor.getLutNames());
+        for (int i = 0; i < lutNames.size(); i++) {
+            items.add(UItem.asButton(LUT_ITEM + i, lutNames.get(i)));
+        }
+        items.add(UItem.asButton(BUTTON_LUT_IMPORT, getString(R.string.MGramLutImport)));
+        items.add(UItem.asShadow(getString(R.string.MGramLutInfo)));
+        items.add(UItem.asShadow(getString(R.string.MGramEditorInfo)));
     }
 
     private void fillSecurity(ArrayList<UItem> items) {
@@ -643,6 +662,27 @@ public class MGramSettingsActivity extends UniversalFragment {
         showDialog(builder.create());
     }
 
+    private String cameraModeName(int mode) {
+        switch (mode) {
+            case MGramEditor.CAMERA_SYSTEM: return getString(R.string.MGramCameraPhone);
+            case MGramEditor.CAMERA_ENHANCED: return getString(R.string.MGramCameraEnhanced);
+        }
+        return getString(R.string.MGramCameraStandard);
+    }
+
+    private void pickCamera() {
+        CharSequence[] labels = {cameraModeName(MGramEditor.CAMERA_STANDARD), cameraModeName(MGramEditor.CAMERA_SYSTEM), cameraModeName(MGramEditor.CAMERA_ENHANCED)};
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(getString(R.string.MGramCamera));
+        builder.setItems(labels, (d, which) -> {
+            MGramEditor.setCameraMode(which);
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        });
+        showDialog(builder.create());
+    }
+
     private void restartApp() {
         Activity activity = getParentActivity();
         if (activity == null) {
@@ -687,7 +727,22 @@ public class MGramSettingsActivity extends UniversalFragment {
             presentFragment(new MGramSettingsActivity(item.id - OPEN_SECTION));
             return;
         }
-        if (item.id >= HIDDEN_CHAT && item.id - HIDDEN_CHAT < hiddenDialogs.size()) {
+        if (section == SECTION_MEDIA && item.id >= LUT_ITEM && item.id - LUT_ITEM < lutNames.size()) {
+            final String name = lutNames.get(item.id - LUT_ITEM);
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+            builder.setTitle(name);
+            builder.setMessage(getString(R.string.MGramLutDeleteQuestion));
+            builder.setPositiveButton(getString(R.string.Delete), (d, w) -> {
+                MGramEditor.deleteLut(name);
+                if (listView != null && listView.adapter != null) {
+                    listView.adapter.update(true);
+                }
+            });
+            builder.setNegativeButton(getString(R.string.Cancel), null);
+            showDialog(builder.create());
+            return;
+        }
+        if (item.id >= HIDDEN_CHAT && item.id < LUT_ITEM && item.id - HIDDEN_CHAT < hiddenDialogs.size()) {
             long dialogId = hiddenDialogs.get(item.id - HIDDEN_CHAT);
             Bundle args = new Bundle();
             if (dialogId > 0) {
@@ -740,6 +795,20 @@ public class MGramSettingsActivity extends UniversalFragment {
             case BUTTON_UI_SCALE:
                 pickUiScale();
                 return;
+            case BUTTON_CAMERA:
+                pickCamera();
+                return;
+            case BUTTON_LUT_IMPORT: {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQUEST_LUT);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                return;
+            }
             case BUTTON_FAKE_PIN:
                 editFakePin();
                 return;
@@ -949,6 +1018,33 @@ public class MGramSettingsActivity extends UniversalFragment {
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQUEST_LUT) {
+            if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null || getParentActivity() == null) {
+                return;
+            }
+            final Activity activity = getParentActivity();
+            final android.net.Uri uri = data.getData();
+            Utilities.globalQueue.postRunnable(() -> {
+                String name = null;
+                try {
+                    name = MGramEditor.importLut(uri);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                final String result = name;
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (result != null) {
+                        Toast.makeText(activity, LocaleController.formatString(R.string.MGramLutImported, result), Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(activity, getString(R.string.MGramLutFailed), Toast.LENGTH_LONG).show();
+                    }
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                });
+            });
+            return;
+        }
         if (requestCode != REQUEST_IMPORT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
             return;
         }
