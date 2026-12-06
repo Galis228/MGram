@@ -17607,6 +17607,10 @@ public class MessagesController extends BaseController implements NotificationCe
                         message.out = true;
                     }
                 }
+                MGramConfig.load();
+                if (MGramConfig.saveEdits) {
+                    MGramEdits.recordBeforeEdit(currentAccount, message); // MGram: keep the previous text
+                }
                 if (!message.out) {
                     long from_id = DialogObject.getPeerDialogId(message.from_id);
                     if (from_id == clientUserId) {
@@ -18113,6 +18117,11 @@ public class MessagesController extends BaseController implements NotificationCe
                     } else if (baseUpdate instanceof TL_update.TL_updateUserStatus) {
                         TL_update.TL_updateUserStatus update = (TL_update.TL_updateUserStatus) baseUpdate;
                         TLRPC.User currentUser = getUser(update.user_id);
+                        if (update.status instanceof TLRPC.TL_userStatusOnline
+                                && !(currentUser != null && currentUser.status instanceof TLRPC.TL_userStatusOnline)
+                                && MGramConfig.isWatchOnline(currentAccount, update.user_id)) {
+                            MGramConfig.notifyOnline(currentAccount, currentUser, update.user_id); // MGram
+                        }
 
                         if (update.status instanceof TLRPC.TL_userStatusRecently) {
                             update.status.expires = -100;

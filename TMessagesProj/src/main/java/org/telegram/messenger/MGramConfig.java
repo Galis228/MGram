@@ -47,6 +47,8 @@ public class MGramConfig {
     public static boolean loginAlerts;
     /** Hide Telegram Premium, Stars, Business and gift items in Settings. */
     public static boolean hidePremium;
+    /** Keep the previous texts of edited messages. */
+    public static boolean saveEdits;
     /** Avatars as rounded squares instead of circles (chat list, chat header). */
     public static boolean avatarSquareShape;
 
@@ -77,6 +79,7 @@ public class MGramConfig {
         loginAlerts = p.getBoolean("loginAlerts", true);
         hidePremium = p.getBoolean("hidePremium", false);
         avatarSquareShape = p.getBoolean("avatarSquare", false);
+        saveEdits = p.getBoolean("saveEdits", true);
         loaded = true;
     }
 
@@ -118,6 +121,7 @@ public class MGramConfig {
             case "loginAlerts": loginAlerts = value; break;
             case "hidePremium": hidePremium = value; break;
             case "avatarSquare": avatarSquareShape = value; break;
+            case "saveEdits": saveEdits = value; break;
         }
     }
 
@@ -187,6 +191,49 @@ public class MGramConfig {
             prefs().edit().putBoolean("secure_" + account + "_" + dialogId, true).apply();
         } else {
             prefs().edit().remove("secure_" + account + "_" + dialogId).apply();
+        }
+    }
+
+    // ---- "Tell me when this contact is online" ----
+
+    public static boolean isWatchOnline(int account, long userId) {
+        return prefs().getBoolean("watch_" + account + "_" + userId, false);
+    }
+
+    public static void setWatchOnline(int account, long userId, boolean value) {
+        if (value) {
+            prefs().edit().putBoolean("watch_" + account + "_" + userId, true).apply();
+        } else {
+            prefs().edit().remove("watch_" + account + "_" + userId).apply();
+        }
+    }
+
+    private static final String ONLINE_CHANNEL = "mgram_contact_online";
+
+    public static void notifyOnline(int account, TLRPC.User user, long userId) {
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(ONLINE_CHANNEL) == null) {
+                nm.createNotificationChannel(new android.app.NotificationChannel(ONLINE_CHANNEL,
+                        LocaleController.getString(R.string.MGramOnlineChannel), android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            }
+            String name = user != null ? UserObject.getUserName(user) : String.valueOf(userId);
+            android.content.Intent intent = new android.content.Intent(ctx, org.telegram.ui.LaunchActivity.class);
+            intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
+            intent.setFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            intent.putExtra("userId", userId);
+            intent.putExtra("currentAccount", account);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, (int) (userId % 100000) + 8000, intent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+            androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, ONLINE_CHANNEL)
+                    .setSmallIcon(R.drawable.notification)
+                    .setContentTitle(LocaleController.formatString(R.string.MGramOnlineNow, name))
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+            nm.notify(ONLINE_CHANNEL, (int) (userId % Integer.MAX_VALUE), b.build());
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
     }
 
@@ -328,6 +375,62 @@ public class MGramConfig {
      * Requests that ghost mode keeps from reaching the server. A dropped request gets no callback.
      */
     public static boolean shouldBlockRequest(TLObject request) {
+        return shouldBlockRequest(request, -1);
+    }
+
+    // ---- Ghost mode for chosen chats ----
+
+    public static boolean isGhostChat(int account, long dialogId) {
+        return dialogId != 0 && prefs().getBoolean("ghostchat_" + account + "_" + dialogId, false);
+    }
+
+    public static void setGhostChat(int account, long dialogId, boolean value) {
+        if (value) {
+            prefs().edit().putBoolean("ghostchat_" + account + "_" + dialogId, true).apply();
+        } else {
+            prefs().edit().remove("ghostchat_" + account + "_" + dialogId).apply();
+        }
+    }
+
+    private static long peerDialogId(TLRPC.InputPeer peer) {
+        if (peer == null) {
+            return 0;
+        }
+        if (peer.user_id != 0) {
+            return peer.user_id;
+        }
+        if (peer.chat_id != 0) {
+            return -peer.chat_id;
+        }
+        if (peer.channel_id != 0) {
+            return -peer.channel_id;
+        }
+        return 0;
+    }
+
+    /** The chat a typing or read request is about, 0 if unknown. */
+    private static long requestDialogId(TLObject request) {
+        if (request instanceof TLRPC.TL_messages_setTyping) {
+            return peerDialogId(((TLRPC.TL_messages_setTyping) request).peer);
+        } else if (request instanceof TLRPC.TL_messages_readHistory) {
+            return peerDialogId(((TLRPC.TL_messages_readHistory) request).peer);
+        } else if (request instanceof TLRPC.TL_messages_readDiscussion) {
+            return peerDialogId(((TLRPC.TL_messages_readDiscussion) request).peer);
+        } else if (request instanceof TLRPC.TL_messages_readSavedHistory) {
+            return peerDialogId(((TLRPC.TL_messages_readSavedHistory) request).parent_peer);
+        } else if (request instanceof TLRPC.TL_channels_readHistory) {
+            TLRPC.InputChannel c = ((TLRPC.TL_channels_readHistory) request).channel;
+            return c != null ? -c.channel_id : 0;
+        } else if (request instanceof TLRPC.TL_channels_readMessageContents) {
+            TLRPC.InputChannel c = ((TLRPC.TL_channels_readMessageContents) request).channel;
+            return c != null ? -c.channel_id : 0;
+        } else if (request instanceof TL_stories.TL_stories_readStories) {
+            return peerDialogId(((TL_stories.TL_stories_readStories) request).peer);
+        }
+        return 0;
+    }
+
+    public static boolean shouldBlockRequest(TLObject request, int account) {
         load();
         synchronized (allowedOnce) {
             if (!allowedOnce.isEmpty() && allowedOnce.remove(request)) {
@@ -350,6 +453,13 @@ public class MGramConfig {
         }
         if (ghostStories && (request instanceof TL_stories.TL_stories_readStories || request instanceof TL_stories.TL_stories_incrementStoryViews)) {
             return true;
+        }
+        if (account >= 0 && (!ghostTyping || !ghostRead)) {
+            // MGram: ghost mode switched on for this chat only
+            long dialogId = requestDialogId(request);
+            if (dialogId != 0 && isGhostChat(account, dialogId)) {
+                return true;
+            }
         }
         if (ghostTyping && (request instanceof TLRPC.TL_messages_setTyping || request instanceof TLRPC.TL_messages_setEncryptedTyping)) {
             return true;

@@ -347,4 +347,24 @@
     <string name="MGramHidePremium">Скрыть пункты Premium</string>
     <string name="MGramHidePremiumInfo">Убирает из настроек Telegram Premium, Stars, Business и «Отправить подарок».</string>
     <string name="MGramAvatarSquare">Квадратные аватарки со скруглением</string>
+    <string name="MGramWhatsNew">Что нового?</string>
+    <string name="MGramWhatsNewTitle">Что нового в MGram</string>
+    <string name="MGramWhatsNewInstalled">установлена</string>
+    <string name="MGramSaveEdits">Сохранять историю правок</string>
+    <string name="MGramEditHistory">История правок</string>
+    <string name="MGramEditHistoryNow">Сейчас:</string>
+    <string name="MGramCacheCleanup">Память и очистка кэша</string>
+    <string name="MGramJumpToDate">Перейти к дате</string>
+    <string name="MGramSaveAllMedia">Сохранить все медиа</string>
+    <string name="MGramSaveAllMediaInfo">Сохранить последние фото и видео из этого чата (до 500) в галерею? Недостающие файлы будут скачаны.</string>
+    <string name="MGramSaveAllMediaNone">В этом чате нет фото и видео</string>
+    <string name="MGramSaveAllMediaDone">Сохранено в галерею: %1$d</string>
+    <string name="MGramGhostThisChat">Призрак в этом чате</string>
+    <string name="MGramGhostThisChatOn">Призрак в этом чате включён: без отметок о прочтении и «печатает…»</string>
+    <string name="MGramGhostThisChatOff">Призрак в этом чате выключен</string>
+    <string name="MGramWatchOnline">Сообщить, когда в сети</string>
+    <string name="MGramWatchOnlineOn">Придёт уведомление, когда человек появится в сети</string>
+    <string name="MGramWatchOnlineOff">Уведомления о появлении в сети выключены</string>
+    <string name="MGramOnlineChannel">Контакты в сети</string>
+    <string name="MGramOnlineNow">%1$s в сети</string>
 </resources>

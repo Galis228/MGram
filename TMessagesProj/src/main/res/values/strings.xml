@@ -12219,4 +12219,24 @@
     <string name="MGramHidePremium">Hide Premium items</string>
     <string name="MGramHidePremiumInfo">Hides Telegram Premium, Stars, Business and «Send a Gift» in Settings.</string>
     <string name="MGramAvatarSquare">Rounded square avatars</string>
+    <string name="MGramWhatsNew">What\'s new?</string>
+    <string name="MGramWhatsNewTitle">What\'s new in MGram</string>
+    <string name="MGramWhatsNewInstalled">installed</string>
+    <string name="MGramSaveEdits">Keep edit history</string>
+    <string name="MGramEditHistory">Edit history</string>
+    <string name="MGramEditHistoryNow">Now:</string>
+    <string name="MGramCacheCleanup">Storage and cache cleanup</string>
+    <string name="MGramJumpToDate">Jump to date</string>
+    <string name="MGramSaveAllMedia">Save all media</string>
+    <string name="MGramSaveAllMediaInfo">Save the latest photos and videos of this chat (up to 500) to the gallery? Files that are not downloaded yet will be downloaded.</string>
+    <string name="MGramSaveAllMediaNone">No photos or videos in this chat</string>
+    <string name="MGramSaveAllMediaDone">Saved to gallery: %1$d</string>
+    <string name="MGramGhostThisChat">Ghost in this chat</string>
+    <string name="MGramGhostThisChatOn">Ghost on in this chat: no read receipts or typing</string>
+    <string name="MGramGhostThisChatOff">Ghost off in this chat</string>
+    <string name="MGramWatchOnline">Tell me when online</string>
+    <string name="MGramWatchOnlineOn">You\'ll get a notification when they come online</string>
+    <string name="MGramWatchOnlineOff">Online notifications are off</string>
+    <string name="MGramOnlineChannel">Contacts online</string>
+    <string name="MGramOnlineNow">%1$s is online</string>
 </resources>

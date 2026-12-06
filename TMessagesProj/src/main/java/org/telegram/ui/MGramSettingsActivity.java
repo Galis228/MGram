@@ -51,10 +51,12 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_BACKUP_EXPORT = 8;
     private static final int BUTTON_BACKUP_IMPORT = 9;
     private static final int REQUEST_IMPORT = 4401;
+    private static final int BUTTON_WHATS_NEW = 10;
+    private static final int BUTTON_CACHE = 11;
 
     // simple MGramConfig switches: id -> key
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
-            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27, SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30;
+            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27, SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30, SW_SAVE_EDITS = 31;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -70,6 +72,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_LOGIN_ALERTS: return "loginAlerts";
             case SW_HIDE_PREMIUM: return "hidePremium";
             case SW_AVATAR_SQUARE: return "avatarSquare";
+            case SW_SAVE_EDITS: return "saveEdits";
         }
         return null;
     }
@@ -87,6 +90,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_MATERIAL_YOU: return MGramTheme.isMaterialYou();
             case SW_HIDE_PREMIUM: return MGramConfig.hidePremium;
             case SW_AVATAR_SQUARE: return MGramConfig.avatarSquareShape;
+            case SW_SAVE_EDITS: return MGramConfig.saveEdits;
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -114,6 +118,9 @@ public class MGramSettingsActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asButton(BUTTON_WHATS_NEW, getString(R.string.MGramWhatsNew)));
+        items.add(UItem.asShadow(null));
+
         items.add(UItem.asRippleCheck(BUTTON_GHOST_ALL, getString(R.string.MGramGhostAll)).setChecked(MGramConfig.isGhostModeFull()));
         items.add(UItem.asShadow(null));
 
@@ -130,6 +137,7 @@ public class MGramSettingsActivity extends UniversalFragment {
 
         items.add(UItem.asHeader(getString(R.string.MGramMessagesHeader)));
         items.add(UItem.asCheck(BUTTON_SAVE_DELETED, getString(R.string.MGramSaveDeleted)).setChecked(MGramConfig.saveDeleted));
+        items.add(sw(SW_SAVE_EDITS, getString(R.string.MGramSaveEdits)));
         items.add(sw(SW_ALLOW_COPY, getString(R.string.MGramAllowCopy)));
         items.add(sw(SW_FORWARD_NO_AUTHOR, getString(R.string.MGramForwardNoAuthor)));
         items.add(sw(SW_SILENT, getString(R.string.MGramSilentDefault)));
@@ -142,6 +150,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(sw(TG_AUTOPLAY_GIFS, getString(R.string.MGramAutoplayGifs)));
         items.add(sw(TG_AUTOPLAY_VIDEO, getString(R.string.MGramAutoplayVideo)));
         items.add(sw(TG_ANIMATED_STICKERS, getString(R.string.MGramAnimatedStickers)));
+        items.add(UItem.asButton(BUTTON_CACHE, getString(R.string.MGramCacheCleanup)));
         items.add(UItem.asShadow(getString(R.string.MGramMediaInfo)));
 
         items.add(UItem.asHeader(getString(R.string.MGramAppearanceHeader)));
@@ -183,6 +192,14 @@ public class MGramSettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == BUTTON_WHATS_NEW) {
+            presentFragment(new MGramWhatsNewActivity());
+            return;
+        }
+        if (item.id == BUTTON_CACHE) {
+            presentFragment(new CacheControlActivity());
+            return;
+        }
         if (item.id == BUTTON_CHECK_UPDATE) {
             MGramUpdater.check(getParentActivity(), true);
             return;

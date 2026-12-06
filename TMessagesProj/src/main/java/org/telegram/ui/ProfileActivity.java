@@ -620,6 +620,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int send_money = 48;
     private final static int mgram_custom_name = 300;
     private final static int mgram_note = 301;
+    private final static int mgram_watch_online = 302;
 
     private Rect rect = new Rect();
 
@@ -2591,6 +2592,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     DialogsActivity fragment = new DialogsActivity(args);
                     fragment.setDelegate(ProfileActivity.this);
                     presentFragment(fragment);
+                } else if (id == mgram_watch_online) {
+                    boolean on = !MGramConfig.isWatchOnline(currentAccount, userId);
+                    MGramConfig.setWatchOnline(currentAccount, userId, on);
+                    if (getParentActivity() != null) {
+                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(on ? R.string.MGramWatchOnlineOn : R.string.MGramWatchOnlineOff), android.widget.Toast.LENGTH_SHORT).show();
+                    }
                 } else if (id == mgram_custom_name || id == mgram_note) {
                     mgramEditText(id == mgram_custom_name);
                 } else if (id == edit_contact) {
@@ -12516,6 +12523,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!UserObject.isDeleted(user)) {
                     otherItem.addSubItem(mgram_custom_name, R.drawable.msg_edit, LocaleController.getString(R.string.MGramCustomName));
                     otherItem.addSubItem(mgram_note, R.drawable.msg_info, LocaleController.getString(R.string.MGramNote));
+                    if (!isBot && !user.self) {
+                        otherItem.addSubItem(mgram_watch_online, R.drawable.msg_online, LocaleController.getString(R.string.MGramWatchOnline));
+                    }
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
                     if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {

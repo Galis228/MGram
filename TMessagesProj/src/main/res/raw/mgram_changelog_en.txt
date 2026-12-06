@@ -1,0 +1,36 @@
+# 13
+Chats: "Jump to date" and "Save all media" in the chat ⋮ menu
+"Ghost in this chat": read receipts and typing are hidden in the chosen chat only
+Edit history: long-press an edited message → "Edit history"
+"Tell me when online" in the profile ⋮ menu
+Quick access to cache cleanup in MGram Settings
+Welcome screen without the Telegram logo
+New "What's new?" section
+# 12
+Light lavender own bubbles in the dark theme
+Material 3 rounded-square "new chat" button
+MGram wordmark in the header instead of Telegram's
+Rounded square avatars (option)
+"Hide Premium items" option
+MGram logo on the splash screen
+# 8
+Colors from wallpaper (Material You) on Android 12+
+Message corners up to 24
+# 7
+Voice speeds 2.5× and 3×
+Own name and a note for any contact
+Screenshot protection for chosen chats
+New login alerts
+App language in Android 13+ settings
+# 6
+"Mark as read" while ghost mode is on
+Watch stories secretly
+Copy from protected chats, forward without author, send without sound
+Voice speed remembered per chat
+Photo metadata removed when sent as a file
+"First message" in the chat menu, developer mode
+# 5
+Fixed labels in MGram Settings
+Four app icons to choose from
+MGram settings backup
+Push notifications via Firebase
