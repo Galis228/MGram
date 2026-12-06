@@ -154,6 +154,7 @@ import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LanguageDetector;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
@@ -617,6 +618,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
+    private final static int mgram_custom_name = 300;
+    private final static int mgram_note = 301;
 
     private Rect rect = new Rect();
 
@@ -2588,6 +2591,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     DialogsActivity fragment = new DialogsActivity(args);
                     fragment.setDelegate(ProfileActivity.this);
                     presentFragment(fragment);
+                } else if (id == mgram_custom_name || id == mgram_note) {
+                    mgramEditText(id == mgram_custom_name);
                 } else if (id == edit_contact) {
                     Bundle args = new Bundle();
                     args.putLong("user_id", userId);
@@ -11677,6 +11682,43 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private MessagesController.PeerColor peerColor;
 
+    /** MGram: edit the own name or the note for this user. */
+    private void mgramEditText(boolean name) {
+        if (getParentActivity() == null || userId == 0) {
+            return;
+        }
+        final android.widget.EditText editText = new android.widget.EditText(getParentActivity());
+        editText.setText(name ? MGramConfig.getCustomName(userId) : MGramConfig.getNote(userId));
+        editText.setHint(name ? UserObject.getUserName(getMessagesController().getUser(userId)) : LocaleController.getString(R.string.MGramNoteHint));
+        editText.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(getThemedColor(Theme.key_dialogTextHint));
+        editText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        if (!name) {
+            editText.setMinLines(2);
+            editText.setMaxLines(6);
+        } else {
+            editText.setSingleLine(true);
+        }
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(getParentActivity());
+        frame.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 22, 0, 22, 0));
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(LocaleController.getString(name ? R.string.MGramCustomName : R.string.MGramNote));
+        builder.setMessage(LocaleController.getString(name ? R.string.MGramCustomNameInfo : R.string.MGramNoteInfo));
+        builder.setView(frame);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            String value = editText.getText().toString();
+            if (name) {
+                MGramConfig.setCustomName(userId, value);
+                getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME);
+                updateProfileData(false);
+            } else {
+                MGramConfig.setNote(userId, value);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
     private void updateProfileData(boolean reload) {
         if (avatarContainer == null || nameTextView == null || getParentActivity() == null) {
             return;
@@ -12469,6 +12511,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
                     otherItem.addSubItem(edit_contact, R.drawable.msg_edit, LocaleController.getString(R.string.EditContact));
                     otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
+                }
+                // MGram: own name and a private note, stored only on this device
+                if (!UserObject.isDeleted(user)) {
+                    otherItem.addSubItem(mgram_custom_name, R.drawable.msg_edit, LocaleController.getString(R.string.MGramCustomName));
+                    otherItem.addSubItem(mgram_note, R.drawable.msg_info, LocaleController.getString(R.string.MGramNote));
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
                     if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {

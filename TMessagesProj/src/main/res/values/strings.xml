@@ -12197,4 +12197,19 @@
     <string name="MGramReadNow">Mark as read</string>
     <string name="MGramReadNowDone">Read receipt sent</string>
     <string name="MGramReadNowFailed">Could not send the read receipt</string>
+    <string name="MGramSpeedUltraFast">Ultra Fast</string>
+    <string name="MGramSpeedMax">Maximum</string>
+    <string name="MGramCustomName">Own name (MGram)</string>
+    <string name="MGramCustomNameInfo">Shown instead of the real name only in your MGram, on this device. Leave empty to remove.</string>
+    <string name="MGramNote">Note</string>
+    <string name="MGramNoteInfo">A private note about this person. It stays on this device and nobody else sees it.</string>
+    <string name="MGramNoteHint">Write a note</string>
+    <string name="MGramScreenshotProtection">Screenshot protection</string>
+    <string name="MGramScreenshotProtectionOn">Screenshots and screen recording are blocked in this chat</string>
+    <string name="MGramScreenshotProtectionOff">Screenshot protection is off for this chat</string>
+    <string name="MGramSecurityHeader">Security</string>
+    <string name="MGramLoginAlerts">New login alerts</string>
+    <string name="MGramSecurityInfo">A notification about every new login to your account. Open it to confirm the login or end the session.</string>
+    <string name="MGramLoginAlertTitle">New login to your account</string>
+    <string name="MGramLoginAlertText">%1$s, %2$s. If it wasn\'t you, open MGram and end the session.</string>
 </resources>

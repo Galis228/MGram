@@ -1716,6 +1716,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int search = 40;
     private final static int mgram_first_message = 300;
     private final static int mgram_read_now = 301;
+    private final static int mgram_screenshots = 302;
 
     private final static int topic_close = 60;
     private final static int open_forum = 61;
@@ -4080,6 +4081,15 @@ public class ChatActivity extends BaseFragment implements
                     jumpToDate(1);
                 } else if (id == mgram_read_now) {
                     mgramReadNow();
+                } else if (id == mgram_screenshots) {
+                    boolean protect = !MGramConfig.isScreenshotProtected(currentAccount, dialog_id);
+                    MGramConfig.setScreenshotProtected(currentAccount, dialog_id, protect);
+                    if (flagSecure != null) {
+                        flagSecure.invalidate();
+                    }
+                    if (getParentActivity() != null) {
+                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(protect ? R.string.MGramScreenshotProtectionOn : R.string.MGramScreenshotProtectionOff), android.widget.Toast.LENGTH_SHORT).show();
+                    }
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
                 } else if (id == translate) {
@@ -4493,6 +4503,7 @@ public class ChatActivity extends BaseFragment implements
             // MGram
             if (chatMode == 0 && !isTopic && currentEncryptedChat == null) {
                 headerItem.lazilyAddSubItem(mgram_first_message, R.drawable.msg_go_up, LocaleController.getString(R.string.MGramFirstMessage));
+                headerItem.lazilyAddSubItem(mgram_screenshots, R.drawable.msg_secret, LocaleController.getString(R.string.MGramScreenshotProtection));
                 MGramConfig.load();
                 if (MGramConfig.ghostRead) {
                     headerItem.lazilyAddSubItem(mgram_read_now, R.drawable.msg_seen, LocaleController.getString(R.string.MGramReadNow));
@@ -8880,7 +8891,8 @@ public class ChatActivity extends BaseFragment implements
 
         flagSecure = new FlagSecureReason(getParentActivity().getWindow(), () ->
             currentEncryptedChat != null ||
-            isPeerNoForwards()
+            isPeerNoForwards() ||
+            MGramConfig.isScreenshotProtected(currentAccount, dialog_id) // MGram
         );
 
         if (oldMessage != null) {

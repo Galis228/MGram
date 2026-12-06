@@ -151,6 +151,7 @@ public class UnconfirmedAuthController {
         }
         if (update.unconfirmed) {
             auths.add(new UnconfirmedAuth(update));
+            MGramConfig.notifyNewLogin(currentAccount, update.device, update.location); // MGram
         }
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.unconfirmedAuthUpdate);
         scheduleAuthExpireCheck();

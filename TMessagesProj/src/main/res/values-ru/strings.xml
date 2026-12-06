@@ -325,4 +325,19 @@
     <string name="MGramReadNow">Отметить прочитанным</string>
     <string name="MGramReadNowDone">Отметка о прочтении отправлена</string>
     <string name="MGramReadNowFailed">Не удалось отправить отметку о прочтении</string>
+    <string name="MGramSpeedUltraFast">Ультрабыстро</string>
+    <string name="MGramSpeedMax">Максимально</string>
+    <string name="MGramCustomName">Своё имя (MGram)</string>
+    <string name="MGramCustomNameInfo">Показывается вместо настоящего имени только в вашем MGram на этом устройстве. Оставьте пустым, чтобы убрать.</string>
+    <string name="MGramNote">Заметка</string>
+    <string name="MGramNoteInfo">Личная заметка об этом человеке. Хранится только на этом устройстве, её никто не видит.</string>
+    <string name="MGramNoteHint">Напишите заметку</string>
+    <string name="MGramScreenshotProtection">Защита от скриншотов</string>
+    <string name="MGramScreenshotProtectionOn">В этом чате запрещены скриншоты и запись экрана</string>
+    <string name="MGramScreenshotProtectionOff">Защита от скриншотов в этом чате выключена</string>
+    <string name="MGramSecurityHeader">Безопасность</string>
+    <string name="MGramLoginAlerts">Уведомления о новых входах</string>
+    <string name="MGramSecurityInfo">Уведомление о каждом новом входе в аккаунт. Откройте его, чтобы подтвердить вход или завершить сеанс.</string>
+    <string name="MGramLoginAlertTitle">Новый вход в аккаунт</string>
+    <string name="MGramLoginAlertText">%1$s, %2$s. Если это были не вы, откройте MGram и завершите сеанс.</string>
 </resources>

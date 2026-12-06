@@ -29,6 +29,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
+        android:localeConfig="@xml/locales_config"
         android:label="@string/AppNameBeta"
         android:theme="@style/Theme.TMessages.Start"
         android:hardwareAccelerated="true"

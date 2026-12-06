@@ -43,6 +43,8 @@ public class MGramConfig {
     public static boolean stripExif;
     /** Message details (ids, exact time) in the message menu. */
     public static boolean devMode;
+    /** A system notification about every new login to the account. */
+    public static boolean loginAlerts;
 
     private static boolean loaded;
 
@@ -63,6 +65,7 @@ public class MGramConfig {
         voiceSpeedPerChat = p.getBoolean("voiceSpeedPerChat", false);
         stripExif = p.getBoolean("stripExif", true);
         devMode = p.getBoolean("devMode", false);
+        loginAlerts = p.getBoolean("loginAlerts", true);
         loaded = true;
     }
 
@@ -101,6 +104,117 @@ public class MGramConfig {
             case "voiceSpeedPerChat": voiceSpeedPerChat = value; break;
             case "stripExif": stripExif = value; break;
             case "devMode": devMode = value; break;
+            case "loginAlerts": loginAlerts = value; break;
+        }
+    }
+
+    // ---- Local names and notes for users (stored only on this device) ----
+
+    private static java.util.HashMap<Long, String> customNames;
+
+    private static synchronized java.util.HashMap<Long, String> names() {
+        if (customNames == null) {
+            customNames = new java.util.HashMap<>();
+            for (java.util.Map.Entry<String, ?> e : prefs().getAll().entrySet()) {
+                if (e.getKey().startsWith("cname_") && e.getValue() instanceof String) {
+                    try {
+                        customNames.put(Long.parseLong(e.getKey().substring(6)), (String) e.getValue());
+                    } catch (NumberFormatException ignore) {
+                    }
+                }
+            }
+        }
+        return customNames;
+    }
+
+    /** The name the user gave this person in MGram, or null. */
+    public static String getCustomName(long userId) {
+        if (userId == 0) {
+            return null;
+        }
+        java.util.HashMap<Long, String> map = names();
+        synchronized (MGramConfig.class) {
+            return map.get(userId);
+        }
+    }
+
+    public static void setCustomName(long userId, String name) {
+        java.util.HashMap<Long, String> map = names();
+        synchronized (MGramConfig.class) {
+            if (name == null || name.trim().isEmpty()) {
+                map.remove(userId);
+                prefs().edit().remove("cname_" + userId).apply();
+            } else {
+                map.put(userId, name.trim());
+                prefs().edit().putString("cname_" + userId, name.trim()).apply();
+            }
+        }
+    }
+
+    public static String getNote(long userId) {
+        return prefs().getString("note_" + userId, null);
+    }
+
+    public static void setNote(long userId, String note) {
+        if (note == null || note.trim().isEmpty()) {
+            prefs().edit().remove("note_" + userId).apply();
+        } else {
+            prefs().edit().putString("note_" + userId, note.trim()).apply();
+        }
+    }
+
+    // ---- Screenshot protection for chosen chats ----
+
+    public static boolean isScreenshotProtected(int account, long dialogId) {
+        return prefs().getBoolean("secure_" + account + "_" + dialogId, false);
+    }
+
+    public static void setScreenshotProtected(int account, long dialogId, boolean value) {
+        if (value) {
+            prefs().edit().putBoolean("secure_" + account + "_" + dialogId, true).apply();
+        } else {
+            prefs().edit().remove("secure_" + account + "_" + dialogId).apply();
+        }
+    }
+
+    // ---- New login alerts ----
+
+    private static final String LOGIN_CHANNEL = "mgram_new_logins";
+
+    /** A high priority notification about a new login; opening it shows Telegram's "Was this you?" hint. */
+    public static void notifyNewLogin(int account, String device, String location) {
+        load();
+        if (!loginAlerts) {
+            return;
+        }
+        try {
+            Context ctx = ApplicationLoader.applicationContext;
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(LOGIN_CHANNEL) == null) {
+                android.app.NotificationChannel channel = new android.app.NotificationChannel(LOGIN_CHANNEL,
+                        LocaleController.getString(R.string.MGramLoginAlerts), android.app.NotificationManager.IMPORTANCE_HIGH);
+                nm.createNotificationChannel(channel);
+            }
+            android.content.Intent intent = new android.content.Intent(ctx, org.telegram.ui.LaunchActivity.class);
+            intent.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);
+            intent.setFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            intent.putExtra("currentAccount", account);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(ctx, 7001 + account, intent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+            String text = LocaleController.formatString(R.string.MGramLoginAlertText,
+                    device == null ? "?" : device, location == null ? "?" : location);
+            androidx.core.app.NotificationCompat.Builder b = new androidx.core.app.NotificationCompat.Builder(ctx, LOGIN_CHANNEL)
+                    .setSmallIcon(R.drawable.notification)
+                    .setContentTitle(LocaleController.getString(R.string.MGramLoginAlertTitle))
+                    .setContentText(text)
+                    .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                    .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(androidx.core.app.NotificationCompat.CATEGORY_STATUS)
+                    .setAutoCancel(true)
+                    .setContentIntent(pi);
+            nm.notify(LOGIN_CHANNEL, account, b.build());
+        } catch (Throwable e) {
+            FileLog.e(e);
         }
     }
 
@@ -298,6 +412,7 @@ public class MGramConfig {
         editor.commit();
         synchronized (MGramConfig.class) {
             loaded = false;
+            customNames = null;
         }
         load();
         return count;
