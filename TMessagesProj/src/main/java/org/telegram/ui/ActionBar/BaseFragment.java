@@ -679,6 +679,7 @@ public abstract class BaseFragment {
 
     @CallSuper
     public void onResume() {
+        org.telegram.messenger.MGramCrashReporter.onScreen(this);
         isPaused = false;
         if (actionBar != null) {
             actionBar.onResume();

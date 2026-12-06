@@ -1,3 +1,9 @@
+# 17
+Crash report: if MGram closes because of an error, the next start offers to send a report to Saved Messages
+Changing the video speed keeps the sound, its tempo follows without distorting voices
+Quick Settings tiles: Ghost and MGram proxy
+System photo picker (Android 13+): attachments → ⋮ → System photo picker, several photos and videos at once
+Home screen widgets in Material You colors
 # 16
 Camera choice: MGram Settings → Media → Camera in chats — standard, the phone camera (for example Google Camera) or built-in with the phone's modes: night, HDR, portrait, retouch
 Filters tab in the photo and video editor: 9 ready-made filters and your own presets

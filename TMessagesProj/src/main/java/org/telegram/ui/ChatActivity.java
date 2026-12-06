@@ -21714,6 +21714,34 @@ public class ChatActivity extends BaseFragment implements
                 ((ChatAttachAlertRichLayout) chatAttachAlert.getCurrentAttachLayout()).onExternalDocumentPicked(data);
                 return;
             } else if (requestCode == 1) {
+                if (data != null && data.getClipData() != null && data.getClipData().getItemCount() > 1 && editingMessageObject == null
+                        && !(chatAttachAlert != null && chatAttachAlert.getCurrentAttachLayout() instanceof ChatAttachAlertRichLayout)) {
+                    // MGram: several photos and videos chosen in the system photo picker go as an album
+                    ArrayList<SendMessagesHelper.SendingMediaInfo> media = new ArrayList<>();
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                        Uri itemUri = data.getClipData().getItemAt(i).getUri();
+                        if (itemUri == null) {
+                            continue;
+                        }
+                        SendMessagesHelper.SendingMediaInfo info = new SendMessagesHelper.SendingMediaInfo();
+                        info.uri = itemUri;
+                        String type = null;
+                        try {
+                            type = getParentActivity().getContentResolver().getType(itemUri);
+                        } catch (Exception ignore) {
+                        }
+                        info.isVideo = type != null ? type.startsWith("video/") : itemUri.toString().contains("video");
+                        media.add(info);
+                    }
+                    if (!media.isEmpty()) {
+                        SendMessagesHelper.prepareSendingMedia(getAccountInstance(), media, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, false, true, null, true, 0, 0, chatMode, false, null, getMessageChatSendParams(), 0, false, 0, getSendMonoForumPeerId(), messageSuggestionParams);
+                        afterMessageSend();
+                    }
+                    return;
+                }
+                if (data != null && data.getData() == null && data.getClipData() != null && data.getClipData().getItemCount() == 1) {
+                    data.setData(data.getClipData().getItemAt(0).getUri());
+                }
                 if (data == null || data.getData() == null) {
                     showAttachmentError();
                     return;
@@ -21723,12 +21751,25 @@ public class ChatActivity extends BaseFragment implements
                     return;
                 }
                 Uri uri = data.getData();
-                if (uri.toString().contains("video")) {
+                String mgramType = null;
+                try {
+                    mgramType = getParentActivity().getContentResolver().getType(uri);
+                } catch (Exception ignore) {
+                }
+                if (mgramType != null ? mgramType.startsWith("video/") : uri.toString().contains("video")) {
                     String videoPath = null;
                     try {
                         videoPath = AndroidUtilities.getPath(uri);
                     } catch (Exception e) {
                         FileLog.e(e);
+                    }
+                    if (videoPath == null) {
+                        // MGram: the system photo picker gives no file path, copy the video
+                        try {
+                            videoPath = MediaController.copyFileToCache(uri, "mp4");
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
                     }
                     if (videoPath == null) {
                         showAttachmentError();

@@ -12357,7 +12357,7 @@
     <string name="MGramSaveFrame">Save frame</string>
     <string name="MGramSavePng">Save as PNG</string>
     <string name="MGramVideoSpeed">Video speed</string>
-    <string name="MGramVideoSpeedInfo">The video is sent with the new speed and without sound</string>
+    <string name="MGramVideoSpeedInfo">The video and its sound are sent with the new speed, voices keep their pitch</string>
     <string name="MGramCameraHeader">Camera</string>
     <string name="MGramCamera">Camera in chats</string>
     <string name="MGramCameraStandard">Standard</string>
@@ -12381,4 +12381,14 @@
     <string name="MGramLutFailed">Could not read the file. A 3D LUT in .cube format is needed</string>
     <string name="MGramLutDeleteQuestion">Delete this LUT?</string>
     <string name="MGramEditorInfo">The photo and video editor has a Filters tab: ready-made filters, own presets, LUT, face blur and Apply to all photos. The 1× button in the video editor changes the speed. A frame of a video: ⋮ → Save frame. A cut-out object: Cut Out → PNG.</string>
+    <string name="MGramCrashTitle">MGram closed because of an error</string>
+    <string name="MGramCrashText">An error report was saved: the place of the error, the MGram version, the phone model and Android, no messages. Send it to the developer so the error can be found and fixed.</string>
+    <string name="MGramCrashSend">To Saved Messages</string>
+    <string name="MGramCrashCopy">Copy</string>
+    <string name="MGramCrashSent">The report was sent to Saved Messages</string>
+    <string name="MGramTileOn">On</string>
+    <string name="MGramTileOff">Off</string>
+    <string name="MGramTileProxy">MGram proxy</string>
+    <string name="MGramTileNoProxy">No proxy added</string>
+    <string name="MGramSystemPicker">System photo picker</string>
 </resources>

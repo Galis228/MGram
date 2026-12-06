@@ -304,6 +304,8 @@ public class ApplicationLoader extends Application {
             return;
         }
 
+        MGramCrashReporter.install(); // MGram: keep a report when the app crashes
+
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 

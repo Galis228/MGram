@@ -7249,6 +7249,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         org.telegram.messenger.MGramUpdater.autoCheck(this); // MGram: updates from GitHub
         MGramTheme.refreshIfNeeded(); // MGram: Material You follows a new wallpaper
         MGramWhatsNewActivity.showAfterUpdate(this); // MGram: what changed, once after an update
+        org.telegram.messenger.MGramCrashReporter.showIfNeeded(this); // MGram: the report of the last crash
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);

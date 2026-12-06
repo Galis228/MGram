@@ -564,7 +564,7 @@ public class MediaCodecVideoConvertor {
 
                             if (audioIndex >= 0) {
                                 MediaFormat audioFormat = extractor.getTrackFormat(audioIndex);
-                                copyAudioBuffer = Math.abs(volume - 1f) < 0.001f && (convertVideoParams.soundInfos.isEmpty() && audioFormat.getString(MediaFormat.KEY_MIME).equals(MediaController.AUDIO_MIME_TYPE) || audioFormat.getString(MediaFormat.KEY_MIME).equals("audio/mpeg"));
+                                copyAudioBuffer = convertVideoParams.speed == 1f && Math.abs(volume - 1f) < 0.001f && (convertVideoParams.soundInfos.isEmpty() && audioFormat.getString(MediaFormat.KEY_MIME).equals(MediaController.AUDIO_MIME_TYPE) || audioFormat.getString(MediaFormat.KEY_MIME).equals("audio/mpeg"));
 
                                 if (audioFormat.getString(MediaFormat.KEY_MIME).equals("audio/unknown")) {
                                     audioIndex = -1;
@@ -599,10 +599,15 @@ public class MediaCodecVideoConvertor {
                                             mainInput.setStartTimeUs(startTime);
                                         }
                                         mainInput.setVolume(volume);
-                                        audioInputs.add(mainInput);
+                                        if (convertVideoParams.speed != 1f) {
+                                            // MGram: the sound follows the new speed without changing the pitch
+                                            audioInputs.add(new org.telegram.messenger.video.audio_input.SpeedAudioInput(mainInput, convertVideoParams.speed));
+                                        } else {
+                                            audioInputs.add(mainInput);
+                                        }
                                         applyAudioInputs(convertVideoParams.soundInfos, audioInputs);
 
-                                        audioRecoder = new AudioRecoder(audioInputs, duration);
+                                        audioRecoder = new AudioRecoder(audioInputs, convertVideoParams.speed != 1f ? (long) (duration / convertVideoParams.speed) : duration);
                                         audioTrackIndex = muxer.addTrack(audioRecoder.format, true);
                                     }
                                 }
@@ -1233,8 +1238,8 @@ public class MediaCodecVideoConvertor {
 
         // Synchronized: video is written by the converter thread and copied audio by DecoderFeeder.
         public synchronized long writeSampleData(int trackIndex, ByteBuffer byteBuf, MediaCodec.BufferInfo bufferInfo, boolean writeLength) throws Exception {
-            if (speed != 1f && speed > 0) {
-                // MGram: change the playback speed by scaling the timestamps
+            if (speed != 1f && speed > 0 && writeLength) {
+                // MGram: change the playback speed by scaling the video timestamps (the sound is time-stretched before encoding)
                 MediaCodec.BufferInfo scaled = new MediaCodec.BufferInfo();
                 scaled.set(bufferInfo.offset, bufferInfo.size, (long) (bufferInfo.presentationTimeUs / speed), bufferInfo.flags);
                 bufferInfo = scaled;
@@ -1827,9 +1832,6 @@ public class MediaCodecVideoConvertor {
             params.gradientBottomColor = info.gradientBottomColor;
             params.muted = info.muted;
             params.speed = info.mgramSpeed > 0 ? info.mgramSpeed : 1f;
-            if (params.speed != 1f) {
-                params.muted = true; // MGram: the audio is not stretched, the sped-up video goes without sound
-            }
             params.volume = info.volume;
             params.isStory = info.isStory;
             params.hdrInfo = info.hdrInfo;

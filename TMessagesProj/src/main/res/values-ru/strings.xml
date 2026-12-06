@@ -486,7 +486,7 @@
     <string name="MGramSaveFrame">Сохранить кадр</string>
     <string name="MGramSavePng">Сохранить в PNG</string>
     <string name="MGramVideoSpeed">Скорость видео</string>
-    <string name="MGramVideoSpeedInfo">Видео отправится с новой скоростью и без звука</string>
+    <string name="MGramVideoSpeedInfo">Видео и звук отправятся с новой скоростью, голос не изменится</string>
     <string name="MGramCameraHeader">Камера</string>
     <string name="MGramCamera">Камера в чатах</string>
     <string name="MGramCameraStandard">Стандартная</string>
@@ -510,4 +510,14 @@
     <string name="MGramLutFailed">Не удалось прочитать файл. Нужен 3D LUT в формате .cube</string>
     <string name="MGramLutDeleteQuestion">Удалить этот LUT?</string>
     <string name="MGramEditorInfo">В редакторе фото и видео — вкладка «Фильтры»: готовые фильтры, свои пресеты, LUT, размытие лиц и «Применить ко всем фото». Кнопка «1×» в редакторе видео меняет скорость. Кадр из видео: ⋮ → «Сохранить кадр». Вырезанный объект: «Вырезать объект» → «PNG».</string>
+    <string name="MGramCrashTitle">MGram закрылся из-за ошибки</string>
+    <string name="MGramCrashText">Отчёт об ошибке сохранён: место ошибки, версия MGram, модель телефона и Android, без переписки. Отправьте его разработчику — так ошибку можно найти и исправить.</string>
+    <string name="MGramCrashSend">В Избранное</string>
+    <string name="MGramCrashCopy">Скопировать</string>
+    <string name="MGramCrashSent">Отчёт отправлен в Избранное</string>
+    <string name="MGramTileOn">Включено</string>
+    <string name="MGramTileOff">Выключено</string>
+    <string name="MGramTileProxy">Прокси MGram</string>
+    <string name="MGramTileNoProxy">Прокси не добавлен</string>
+    <string name="MGramSystemPicker">Системный выбор фото</string>
 </resources>

@@ -807,7 +807,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         previewItem = parentAlert.selectedMenuItem.addSubItem(preview, R.drawable.msg_view_file, LocaleController.getString(R.string.AttachMediaPreviewButton));
 
         parentAlert.selectedMenuItem.addColoredGap(preview_gap);
-        parentAlert.selectedMenuItem.addSubItem(open_in, R.drawable.msg_openin, LocaleController.getString(R.string.OpenInExternalApp));
+        parentAlert.selectedMenuItem.addSubItem(open_in, R.drawable.msg_openin, LocaleController.getString(Build.VERSION.SDK_INT >= 33 ? R.string.MGramSystemPicker : R.string.OpenInExternalApp));
         compressItem = parentAlert.selectedMenuItem.addSubItem(compress, R.drawable.msg_filehq, LocaleController.getString(R.string.SendWithoutCompression));
         parentAlert.selectedMenuItem.addSubItem(group, R.drawable.msg_ungroup, LocaleController.getString(R.string.SendWithoutGrouping));
         parentAlert.selectedMenuItem.addColoredGap(media_gap);
@@ -3726,6 +3726,20 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             }
         } else if (id == open_in) {
             try {
+                if (Build.VERSION.SDK_INT >= 33 && parentAlert.avatarPicker == 0) {
+                    // MGram: the system photo picker: photos and videos, several at once, no access to the whole gallery
+                    Intent picker = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                    int max = Math.min(10, MediaStore.getPickImagesMaxLimit());
+                    if (max > 1) {
+                        picker.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, max);
+                    }
+                    if (!shouldLoadAllMedia()) {
+                        picker.setType("image/*");
+                    }
+                    parentAlert.baseFragment.startActivityForResult(picker, 1);
+                    parentAlert.dismiss(true);
+                    return;
+                }
                 if (shouldLoadAllMedia()) {
                     Intent videoPickerIntent = new Intent();
                     videoPickerIntent.setType("video/*");

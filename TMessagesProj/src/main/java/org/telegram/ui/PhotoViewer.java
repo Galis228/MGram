@@ -10037,6 +10037,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void mgramSyncSpeedItem() {
+        try {
+            mgramSyncSpeedItemInternal();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void mgramSyncSpeedItemInternal() {
         if (mgramSpeedItem == null || compressItem == null) {
             return;
         }
@@ -12234,6 +12242,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private boolean wasCountViewShown;
 
     public void switchToEditMode(final int mode) {
+        org.telegram.messenger.MGramCrashReporter.lastScreen = "PhotoViewer edit " + currentEditMode + "->" + mode + (isCurrentVideo ? " video" : "");
         if (currentEditMode == mode || (isCurrentVideo && photoProgressViews[0].backgroundState != 3) && !isCurrentVideo && (centerImage.getBitmap() == null || photoProgressViews[0].backgroundState != -1) || changeModeAnimation != null || imageMoveAnimation != null || isCaptionOpen()) {
             return;
         }
