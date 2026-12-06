@@ -47,6 +47,13 @@ public class MGramConfig {
     public static boolean loginAlerts;
     /** Hide Telegram Premium, Stars, Business and gift items in Settings. */
     public static boolean hidePremium;
+    /** Avatars as rounded squares instead of circles (chat list, chat header). */
+    public static boolean avatarSquareShape;
+
+    public static boolean avatarSquare() {
+        load();
+        return avatarSquareShape;
+    }
 
     private static boolean loaded;
 
@@ -69,6 +76,7 @@ public class MGramConfig {
         devMode = p.getBoolean("devMode", false);
         loginAlerts = p.getBoolean("loginAlerts", true);
         hidePremium = p.getBoolean("hidePremium", false);
+        avatarSquareShape = p.getBoolean("avatarSquare", false);
         loaded = true;
     }
 
@@ -109,6 +117,7 @@ public class MGramConfig {
             case "devMode": devMode = value; break;
             case "loginAlerts": loginAlerts = value; break;
             case "hidePremium": hidePremium = value; break;
+            case "avatarSquare": avatarSquareShape = value; break;
         }
     }
 

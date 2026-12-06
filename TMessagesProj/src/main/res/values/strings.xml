@@ -12218,4 +12218,5 @@
     <string name="MGramMaterialYouUnsupported">Colors from wallpaper (Material You) need Android 12 or newer.</string>
     <string name="MGramHidePremium">Hide Premium items</string>
     <string name="MGramHidePremiumInfo">Hides Telegram Premium, Stars, Business and «Send a Gift» in Settings.</string>
+    <string name="MGramAvatarSquare">Rounded square avatars</string>
 </resources>

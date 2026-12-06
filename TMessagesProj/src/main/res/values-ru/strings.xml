@@ -346,4 +346,5 @@
     <string name="MGramMaterialYouUnsupported">Цвета из обоев (Material You) доступны на Android 12 и новее.</string>
     <string name="MGramHidePremium">Скрыть пункты Premium</string>
     <string name="MGramHidePremiumInfo">Убирает из настроек Telegram Premium, Stars, Business и «Отправить подарок».</string>
+    <string name="MGramAvatarSquare">Квадратные аватарки со скруглением</string>
 </resources>

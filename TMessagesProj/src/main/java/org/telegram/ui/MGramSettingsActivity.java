@@ -54,7 +54,7 @@ public class MGramSettingsActivity extends UniversalFragment {
 
     // simple MGramConfig switches: id -> key
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
-            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27, SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29;
+            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27, SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -69,6 +69,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_DEV_MODE: return "devMode";
             case SW_LOGIN_ALERTS: return "loginAlerts";
             case SW_HIDE_PREMIUM: return "hidePremium";
+            case SW_AVATAR_SQUARE: return "avatarSquare";
         }
         return null;
     }
@@ -85,6 +86,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_LOGIN_ALERTS: return MGramConfig.loginAlerts;
             case SW_MATERIAL_YOU: return MGramTheme.isMaterialYou();
             case SW_HIDE_PREMIUM: return MGramConfig.hidePremium;
+            case SW_AVATAR_SQUARE: return MGramConfig.avatarSquareShape;
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -150,6 +152,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             items.add(UItem.asShadow(getString(R.string.MGramMaterialYouUnsupported)));
         }
 
+        items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
         items.add(sw(SW_HIDE_PREMIUM, getString(R.string.MGramHidePremium)));
         items.add(UItem.asShadow(getString(R.string.MGramHidePremiumInfo)));
 
@@ -213,6 +216,9 @@ public class MGramSettingsActivity extends UniversalFragment {
         if (key != null || item.id >= TG_PHOTO_HD && item.id <= TG_ANIMATED_STICKERS) {
             if (key != null) {
                 MGramConfig.setBoolean(key, !switchValue(item.id));
+                if (item.id == SW_AVATAR_SQUARE) {
+                    getNotificationCenter().postNotificationName(org.telegram.messenger.NotificationCenter.dialogsNeedReload);
+                }
             } else if (item.id == TG_PHOTO_HD) {
                 SharedConfig.photoHighQualityDefault = !SharedConfig.photoHighQualityDefault;
                 MessagesController.getGlobalMainSettings().edit().putBoolean("photoHighQualityDefault", SharedConfig.photoHighQualityDefault).apply();

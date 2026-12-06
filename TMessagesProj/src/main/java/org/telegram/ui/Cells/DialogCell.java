@@ -77,6 +77,7 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
@@ -3777,11 +3778,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 avatarRadius = dp(12);
             } else if (chat != null && chat.forum && currentDialogFolderId == 0 && !useFromUserAsAvatar || !isSavedDialog && user != null && user.self && MessagesController.getInstance(currentAccount).savedViewAsChats) {
                 avatarRadius = dp(16);
+            } else if (MGramConfig.avatarSquare()) {
+                avatarRadius = dp(18); // MGram: rounded square avatars
             } else {
                 avatarRadius = dp(28);
             }
 
             avatarImage.setRoundRadius(avatarRadius);
+            avatarDrawable.setRoundRadius(MGramConfig.avatarSquare() && avatarRadius == dp(18) ? avatarRadius : -1);
         }
         if (!isTopic && (getMeasuredWidth() != 0 || getMeasuredHeight() != 0)) {
             rebuildLayout = true;
