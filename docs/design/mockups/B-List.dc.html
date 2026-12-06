@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MGram B — список чатов</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,800&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141218; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; color: #E6E0E9; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+  <div style="padding: 36px 20px 12px; display: flex; align-items: center">
+    <h1 style="flex: 1; margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.5px">Чаты</h1>
+    <button aria-label="Поиск" style="width: 48px; height: 48px; border-radius: 24px; background: #2B2930; display: flex; align-items: center; justify-content: center; color: #E6E0E9">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </button>
+    <button aria-label="Профиль" style="width: 48px; height: 48px; margin-left: 8px; border-radius: 16px; background: #CFBCFF; color: #381E72; font-weight: 800; font-size: 17px">Я</button>
+  </div>
+
+  <div style="display: flex; gap: 14px; padding: 4px 20px 16px">
+    <sc-for list="{{favs}}" as="f" hint-placeholder-count="5">
+      <a href="B-Chat.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: #CAC4D0; font-size: 12px; width: 58px">
+        <div style="width: 58px; height: 58px; border-radius: {{f.radius}}; background: {{f.bg}}; color: {{f.fg}}; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800">{{f.initials}}</div>
+        <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 58px">{{f.name}}</span>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; gap: 0; margin: 0 20px 12px; height: 40px; border-radius: 20px; background: #211F26; padding: 4px; box-sizing: border-box">
+    <button style="flex: 1; border-radius: 16px; background: #4F378A; color: #EADDFF; font-size: 14px; font-weight: 500">Все</button>
+    <button style="flex: 1; border-radius: 16px; color: #CAC4D0; font-size: 14px; font-weight: 500">Личные</button>
+    <button style="flex: 1; border-radius: 16px; color: #CAC4D0; font-size: 14px; font-weight: 500">Группы</button>
+    <button style="flex: 1; border-radius: 16px; color: #CAC4D0; font-size: 14px; font-weight: 500">Каналы</button>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; margin: 0 12px; border-radius: 28px 28px 0 0; background: #1D1B20; padding-top: 6px">
+    <sc-for list="{{chats}}" as="c" hint-placeholder-count="6">
+      <a href="B-Chat.dc.html" style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; text-decoration: none; color: inherit">
+        <div style="width: 50px; height: 50px; flex: none; border-radius: {{c.radius}}; background: {{c.bg}}; color: {{c.fg}}; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800">{{c.initials}}</div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <div style="display: flex; align-items: baseline; gap: 8px">
+            <span style="flex: 1; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+            <span style="font-size: 12px; color: {{c.timeColor}}">{{c.time}}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="flex: 1; font-size: 14px; color: #CAC4D0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.text}}</span>
+            <sc-if value="{{c.unread}}" hint-placeholder-val="{{false}}">
+              <span style="min-width: 24px; height: 24px; padding: 0 8px; box-sizing: border-box; border-radius: 8px; background: {{c.badgeBg}}; color: {{c.badgeFg}}; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{c.unread}}</span>
+            </sc-if>
+          </div>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; align-items: center; gap: 12px">
+    <nav style="flex: 1; height: 64px; border-radius: 32px; background: #2B2930; display: flex; align-items: center; justify-content: space-around; padding: 0 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45)">
+      <a href="B-List.dc.html" aria-label="Чаты" style="width: 56px; height: 48px; border-radius: 24px; background: #4F378A; color: #EADDFF; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H9l-5 4V5z"/></svg>
+      </a>
+      <a href="B-Contacts.dc.html" aria-label="Контакты" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+      </a>
+      <a href="B-Calls.dc.html" aria-label="Звонки" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>
+      </a>
+      <a href="B-Settings.dc.html" aria-label="Настройки" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </a>
+    </nav>
+    <button aria-label="Новый чат" style="width: 64px; height: 64px; flex: none; border-radius: 20px; background: #CFBCFF; color: #381E72; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.45)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = { bg: '#4F378A', fg: '#EADDFF' }, T = { bg: '#633B48', fg: '#FFD8E4' }, G = { bg: '#2F4A33', fg: '#C8EBC9' }, Y = { bg: '#5C4200', fg: '#FFDEA6' }, B = { bg: '#264778', fg: '#D6E3FF' };
+    const circle = { radius: '50%' }, cookie = { radius: '38% 62% 45% 55% / 55% 40% 60% 45%' }, square = { radius: '18px' };
+    const favs = [
+      { name: 'Анна', initials: 'АС', ...P, ...cookie },
+      { name: 'Мама', initials: 'М', ...G, ...square },
+      { name: 'Дмитрий', initials: 'ДО', ...Y, ...circle },
+      { name: 'Катя', initials: 'К', ...T, ...cookie },
+      { name: 'Сергей', initials: 'СК', ...B, ...square }
+    ];
+    const on = { badgeBg: '#CFBCFF', badgeFg: '#381E72', timeColor: '#CFBCFF' };
+    const muted = { badgeBg: '#49454F', badgeFg: '#E6E0E9', timeColor: '#CAC4D0' };
+    const read = { timeColor: '#938F99' };
+    const chats = [
+      { name: 'Анна Смирнова', initials: 'АС', text: 'Тогда в семь у метро?', time: '18:42', unread: 2, ...P, ...circle, ...on },
+      { name: 'Команда MGram', initials: 'MG', text: 'Илья: собрал новую сборку, проверяйте', time: '18:10', unread: 5, ...T, ...square, ...on },
+      { name: 'Мама', initials: 'М', text: 'Позвони, как освободишься', time: '17:55', ...G, ...circle, ...read },
+      { name: 'Новости технологий', initials: 'НТ', text: 'Вышел Android 17: что нового', time: '15:03', unread: 12, ...B, ...square, ...muted },
+      { name: 'Дмитрий Орлов', initials: 'ДО', text: 'Голосовое сообщение · 0:42', time: '16:20', ...Y, ...circle, ...read },
+      { name: 'Проект «Альфа»', initials: 'ПА', text: 'Вы: Отправил отчёт за неделю', time: '12:30', ...G, ...square, ...read }
+    ];
+    return { favs, chats };
+  }
+}
+</script>
+</body>
+</html>

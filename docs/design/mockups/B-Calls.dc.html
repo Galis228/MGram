@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MGram B — звонки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,800&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141218; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; color: #E6E0E9; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+  <div style="padding: 36px 20px 12px">
+    <h1 style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.5px">Звонки</h1>
+  </div>
+
+  <div style="display: flex; margin: 0 20px 6px; height: 40px; border-radius: 20px; background: #211F26; padding: 4px; box-sizing: border-box">
+    <button style="flex: 1; border-radius: 16px; background: #4F378A; color: #EADDFF; font-size: 14px; font-weight: 500">Все</button>
+    <button style="flex: 1; border-radius: 16px; color: #CAC4D0; font-size: 14px; font-weight: 500">Пропущенные</button>
+  </div>
+
+  <div style="flex: 1; overflow: hidden; padding: 0 12px">
+    <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+      <div style="font-size: 14px; font-weight: 500; color: #CFBCFF; padding: 14px 8px 8px">{{d.title}}</div>
+      <div style="border-radius: 28px; background: #1D1B20; padding: 4px 0">
+        <sc-for list="{{d.calls}}" as="c" hint-placeholder-count="3">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 14px">
+            <div style="width: 46px; height: 46px; flex: none; border-radius: {{c.radius}}; background: {{c.bg}}; color: {{c.fg}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800">{{c.initials}}</div>
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+              <span style="font-size: 16px; font-weight: 500; color: {{c.nameColor}}">{{c.name}}</span>
+              <span style="font-size: 13px; color: #CAC4D0; display: flex; align-items: center; gap: 4px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.arrowColor}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.arrow}}"/></svg>{{c.info}}
+              </span>
+            </div>
+            <button aria-label="{{c.callLabel}}" style="width: 44px; height: 44px; flex: none; border-radius: 16px; background: #2B2930; color: #CFBCFF; display: flex; align-items: center; justify-content: center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{c.callIcon}}"/></svg>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; align-items: center; gap: 12px">
+    <nav style="flex: 1; height: 64px; border-radius: 32px; background: #2B2930; display: flex; align-items: center; justify-content: space-around; padding: 0 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45)">
+      <a href="B-List.dc.html" aria-label="Чаты" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H9l-5 4V5z"/></svg>
+      </a>
+      <a href="B-Contacts.dc.html" aria-label="Контакты" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+      </a>
+      <a href="B-Calls.dc.html" aria-label="Звонки" style="width: 56px; height: 48px; border-radius: 24px; background: #4F378A; color: #EADDFF; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>
+      </a>
+      <a href="B-Settings.dc.html" aria-label="Настройки" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </a>
+    </nav>
+    <button aria-label="Новый звонок" style="width: 64px; height: 64px; flex: none; border-radius: 20px; background: #CFBCFF; color: #381E72; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.45)">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2zM18 3v6M15 6h6"/></svg>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = { bg: '#4F378A', fg: '#EADDFF' }, T = { bg: '#633B48', fg: '#FFD8E4' }, G = { bg: '#2F4A33', fg: '#C8EBC9' }, Y = { bg: '#5C4200', fg: '#FFDEA6' }, B = { bg: '#264778', fg: '#D6E3FF' };
+    const circle = { radius: '50%' }, cookie = { radius: '38% 62% 45% 55% / 55% 40% 60% 45%' }, square = { radius: '16px' };
+    const phone = 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z';
+    const video = 'M3 8a2 2 0 012-2h9a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2zM16 10l5-3v10l-5-3';
+    const inc = { arrow: 'M17 7L7 17M7 9v8h8', arrowColor: '#8DD99A', nameColor: '#E6E0E9' };
+    const out = { arrow: 'M7 17L17 7M9 7h8v8', arrowColor: '#CFBCFF', nameColor: '#E6E0E9' };
+    const miss = { arrow: 'M17 7L7 17M7 9v8h8', arrowColor: '#FFB4AB', nameColor: '#FFB4AB' };
+    const audio = { callIcon: phone, callLabel: 'Позвонить' }, vid = { callIcon: video, callLabel: 'Видеозвонок' };
+    const days = [
+      { title: 'Сегодня', calls: [
+        { name: 'Анна Смирнова', initials: 'АС', info: 'Входящий · 18:05 · 12 мин', ...P, ...cookie, ...inc, ...audio },
+        { name: 'Мама', initials: 'М', info: 'Пропущенный · 17:50', ...G, ...circle, ...miss, ...audio },
+        { name: 'Дмитрий Орлов', initials: 'ДО', info: 'Исходящий видео · 13:20 · 4 мин', ...Y, ...circle, ...out, ...vid }
+      ] },
+      { title: 'Вчера', calls: [
+        { name: 'Катя', initials: 'К', info: 'Исходящий · 21:14 · 27 мин', ...T, ...cookie, ...out, ...audio },
+        { name: 'Артём Белов', initials: 'АБ', info: 'Пропущенный (2) · 10:02', ...B, ...square, ...miss, ...audio },
+        { name: 'Команда MGram', initials: 'MG', info: 'Групповой видео · 09:30 · 45 мин', ...T, ...square, ...inc, ...vid }
+      ] }
+    ];
+    return { days };
+  }
+}
+</script>
+</body>
+</html>

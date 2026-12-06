@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MGram B — настройки MGram</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,800&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit;text-align:left}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141218; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; color: #E6E0E9; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="padding: 28px 12px 4px">
+    <a href="B-Settings.dc.html" aria-label="Назад" style="width: 44px; height: 44px; border-radius: 22px; background: #2B2930; display: flex; align-items: center; justify-content: center; color: #E6E0E9">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+  </div>
+  <h1 style="margin: 8px 20px 14px; font-size: 36px; font-weight: 800; letter-spacing: -0.5px">Настройки MGram</h1>
+
+  <button onClick="{{toggleAll}}" style="margin: 0 12px; padding: 18px; border-radius: 28px; background: {{heroBg}}; color: {{heroFg}}; display: flex; align-items: center; gap: 16px">
+    <div style="width: 56px; height: 56px; flex: none; border-radius: 20px; background: {{heroIconBg}}; color: {{heroIconFg}}; display: flex; align-items: center; justify-content: center">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11a7 7 0 0114 0v9l-2.3-1.6L14.3 20 12 18.4 9.7 20l-2.4-1.6z"/><path d="M9.5 11h.01M14.5 11h.01" stroke-linecap="round" stroke-width="2.6"/></svg>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 20px; font-weight: 800">Режим «призрак»</span>
+      <span style="font-size: 13px; opacity: .85">{{heroSub}}</span>
+    </div>
+    <span style="width: 52px; height: 32px; flex: none; border-radius: 16px; box-sizing: border-box; background: {{allSw.track}}; border: {{allSw.border}}; display: flex; align-items: center; justify-content: {{allSw.align}}; padding: 0 4px">
+      <span style="width: {{allSw.size}}px; height: {{allSw.size}}px; border-radius: 50%; background: {{allSw.thumb}}"></span>
+    </span>
+  </button>
+
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+    <div style="margin: 14px 12px 0">
+      <div style="font-size: 14px; font-weight: 500; color: #CFBCFF; padding: 0 8px 8px">{{g.title}}</div>
+      <div style="border-radius: 28px; background: #1D1B20; padding: 4px 0">
+        <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+          <button onClick="{{r.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 10px 18px; box-sizing: border-box">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 16px; font-weight: 500">{{r.title}}</span>
+              <span style="font-size: 13px; color: #CAC4D0">{{r.sub}}</span>
+            </span>
+            <sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{true}}">
+              <span style="width: 52px; height: 32px; flex: none; border-radius: 16px; box-sizing: border-box; background: {{r.sw.track}}; border: {{r.sw.border}}; display: flex; align-items: center; justify-content: {{r.sw.align}}; padding: 0 4px">
+                <span style="width: {{r.sw.size}}px; height: {{r.sw.size}}px; border-radius: 50%; background: {{r.sw.thumb}}"></span>
+              </span>
+            </sc-if>
+            <sc-if value="{{r.value}}" hint-placeholder-val="{{false}}">
+              <span style="height: 32px; padding: 0 12px; border-radius: 12px; background: #4F378A; color: #EADDFF; font-size: 13px; font-weight: 500; display: flex; align-items: center">{{r.value}}</span>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { online: true, typing: true, read: true, deleted: true, edits: false, auto: true };
+  }
+  sw(on) {
+    return on
+      ? { track: '#CFBCFF', border: '0', align: 'flex-end', size: 24, thumb: '#381E72' }
+      : { track: '#36343B', border: '2px solid #938F99', align: 'flex-start', size: 16, thumb: '#938F99' };
+  }
+  renderVals() {
+    const s = this.state;
+    const flip = (k) => () => this.setState({ [k]: !this.state[k] });
+    const all = s.online && s.typing && s.read;
+    const row = (k, title, sub) => ({ title, sub, isSwitch: true, sw: this.sw(s[k]), toggle: flip(k) });
+    const groups = [
+      { title: 'Что скрывать', rows: [
+        row('online', 'Статус «в сети»', 'Собеседники видят «был(а) недавно»'),
+        row('typing', '«Печатает…»', 'И запись голосовых, отправку фото'),
+        row('read', 'Отметки о прочтении', 'Сообщения, голосовые и истории')
+      ] },
+      { title: 'Сообщения', rows: [
+        row('deleted', 'Сохранять удалённые', 'С пометкой «удалено»'),
+        row('edits', 'История правок', 'Исходный текст изменённых сообщений')
+      ] },
+      { title: 'Обновления', rows: [
+        row('auto', 'Проверять автоматически', 'Новые версии из GitHub'),
+        { title: 'Проверить сейчас', sub: 'Последняя проверка: сегодня', isSwitch: false, value: 'сборка 12', toggle: () => {} }
+      ] }
+    ];
+    return {
+      groups,
+      allSw: this.sw(all),
+      toggleAll: () => this.setState({ online: !all, typing: !all, read: !all }),
+      heroBg: all ? '#4F378A' : '#211F26',
+      heroFg: all ? '#EADDFF' : '#E6E0E9',
+      heroIconBg: all ? '#CFBCFF' : '#2B2930',
+      heroIconFg: all ? '#381E72' : '#CAC4D0',
+      heroSub: all ? 'Вас не видно: ни онлайна, ни прочтений' : 'Выключен или включён частично'
+    };
+  }
+}
+</script>
+</body>
+</html>

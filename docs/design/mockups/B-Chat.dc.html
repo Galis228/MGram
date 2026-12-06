@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MGram B — чат</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,800&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141218; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; color: #E6E0E9; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="margin: 28px 12px 0; padding: 8px; border-radius: 28px; background: #211F26; display: flex; align-items: center; gap: 10px">
+    <a href="B-List.dc.html" aria-label="Назад" style="width: 44px; height: 44px; border-radius: 22px; background: #2B2930; display: flex; align-items: center; justify-content: center; color: #E6E0E9">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <a href="B-Profile.dc.html" style="flex: 1; display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit">
+    <div style="width: 44px; height: 44px; border-radius: 38% 62% 45% 55% / 55% 40% 60% 45%; background: #4F378A; color: #EADDFF; display: flex; align-items: center; justify-content: center; font-weight: 800">АС</div>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 17px; font-weight: 800">Анна Смирнова</span>
+      <span style="font-size: 13px; color: #CFBCFF">печатает…</span>
+    </div>
+    </a>
+    <button aria-label="Видеозвонок" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #CAC4D0">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+    </button>
+  </header>
+
+  <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 12px 14px 8px">
+    <div style="align-self: center; font-size: 13px; font-weight: 500; color: #938F99; margin: 4px 0 10px">Сегодня</div>
+
+    <div style="align-self: flex-start; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 24px 8px; background: #2B2930; font-size: 15px; line-height: 1.4">Привет! Ты сегодня свободна вечером?</div>
+
+    <div style="align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 8px 24px; background: #CFBCFF; color: #381E72; font-size: 15px; line-height: 1.4; margin-top: 8px">Да, после шести. Есть идеи?</div>
+    <div style="align-self: flex-end; font-size: 11px; color: #938F99; padding-right: 6px">18:24 · прочитано</div>
+
+    <div style="align-self: flex-start; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 24px 8px; background: #2B2930; font-size: 15px; line-height: 1.4; margin-top: 8px">Хочу показать тебе новую кофейню на Пятницкой, там отличный раф</div>
+    <div style="align-self: flex-start; width: 230px; height: 150px; border-radius: 8px 24px 24px 24px; background: #4F378A; display: flex; align-items: center; justify-content: center; color: #EADDFF; font-size: 13px; position: relative">[ФОТО КОФЕЙНИ]
+      <span style="position: absolute; left: 10px; bottom: -14px; height: 28px; padding: 0 10px; border-radius: 14px; background: #633B48; color: #FFD8E4; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; border: 3px solid #141218">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1 8.2 3.2 4.5 6.8 4.5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.6 0 5.8 3.7 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>1
+      </span>
+    </div>
+
+    <div style="align-self: flex-end; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 8px 24px; background: #CFBCFF; color: #381E72; font-size: 15px; line-height: 1.4; margin-top: 22px">Выглядит уютно! Пойдём</div>
+    <div style="align-self: flex-end; display: flex; align-items: center; gap: 10px; width: 240px; padding: 8px 16px 8px 8px; border-radius: 24px 8px 8px 24px; background: #CFBCFF; color: #381E72; box-sizing: border-box">
+      <button aria-label="Воспроизвести" style="width: 40px; height: 40px; border-radius: 14px; background: #381E72; color: #CFBCFF; display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+      </button>
+      <div style="flex: 1; height: 22px; display: flex; align-items: center; gap: 2px">
+        <sc-for list="{{wave}}" as="w" hint-placeholder-count="26"><span style="width: 3px; height: {{w.h}}px; border-radius: 2px; background: {{w.c}}"></span></sc-for>
+      </div>
+      <span style="font-size: 12px; font-weight: 500">0:14</span>
+    </div>
+
+    <div style="align-self: flex-start; max-width: 78%; padding: 12px 16px; border-radius: 24px 24px 24px 8px; background: #2B2930; font-size: 15px; line-height: 1.4; margin-top: 8px">Тогда в семь у метро?</div>
+  </div>
+
+  <div style="padding: 8px 12px 24px; display: flex; align-items: center; gap: 8px">
+    <button aria-label="Прикрепить" style="width: 52px; height: 52px; border-radius: 26px; background: #2B2930; color: #CAC4D0; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <div style="flex: 1; height: 52px; border-radius: 26px; background: #2B2930; display: flex; align-items: center; padding: 0 8px 0 18px">
+      <label for="b-msg" style="position: absolute; left: -9999px">Сообщение</label>
+      <input id="b-msg" placeholder="Сообщение" style="flex: 1; border: 0; background: transparent; font: inherit; font-size: 16px; color: #E6E0E9; outline: none; min-width: 0">
+      <button aria-label="Эмодзи" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; color: #CAC4D0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.1 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/></svg>
+      </button>
+    </div>
+    <button aria-label="Отправить" style="width: 52px; height: 52px; border-radius: 18px; background: #CFBCFF; color: #381E72; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hs = [6,10,14,8,16,12,18,9,14,6,11,17,13,8,15,10,6,12,16,9,7,13,10,6,9,5];
+    const wave = hs.map((h, i) => ({ h, c: i < 9 ? '#381E72' : '#7F67BE' }));
+    return { wave };
+  }
+}
+</script>
+</body>
+</html>

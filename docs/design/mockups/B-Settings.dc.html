@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>MGram B — настройки</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,800&amp;display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;background:none;padding:0;cursor:pointer;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #141218; font-family: 'Roboto Flex', Roboto, system-ui, sans-serif; color: #E6E0E9; display: flex; flex-direction: column; position: relative; overflow: hidden">
+
+  <div style="padding: 36px 20px 12px; display: flex; align-items: center">
+    <h1 style="flex: 1; margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.5px">Настройки</h1>
+    <button aria-label="Поиск по настройкам" style="width: 48px; height: 48px; border-radius: 24px; background: #2B2930; display: flex; align-items: center; justify-content: center; color: #E6E0E9">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    </button>
+  </div>
+
+  <div style="margin: 0 12px; padding: 16px; border-radius: 28px; background: #211F26; display: flex; align-items: center; gap: 16px">
+    <div style="width: 64px; height: 64px; flex: none; border-radius: 38% 62% 45% 55% / 55% 40% 60% 45%; background: #CFBCFF; color: #381E72; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800">Я</div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+      <span style="font-size: 20px; font-weight: 800">Ваше имя</span>
+      <span style="font-size: 14px; color: #CAC4D0">[ВАШ НОМЕР] · @username</span>
+    </div>
+    <button aria-label="Изменить профиль" style="width: 44px; height: 44px; border-radius: 22px; background: #2B2930; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>
+    </button>
+  </div>
+
+  <a href="B-MGram.dc.html" style="margin: 10px 12px 0; padding: 14px 16px; border-radius: 28px; background: #4F378A; color: #EADDFF; display: flex; align-items: center; gap: 14px; text-decoration: none">
+    <div style="width: 44px; height: 44px; border-radius: 16px; background: #CFBCFF; display: flex; align-items: center; justify-content: center; flex: none">
+      <svg width="26" height="26" viewBox="26 28 56 56" aria-hidden="true"><path fill="#381E72" fill-rule="evenodd" d="M40,32H68A10,10 0 0,1 78,42V62A10,10 0 0,1 68,72H48L38,80V71.5A10,10 0 0,1 30,62V42A10,10 0 0,1 40,32Z M41,64V42H46L54,53L62,42H67V64H62V50.5L54,61.5L46,50.5V64Z"/></svg>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 17px; font-weight: 800">Настройки MGram</span>
+      <span style="font-size: 13px; color: #D9C8FF">Призрак включён · сохранение удалённых</span>
+    </div>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </a>
+
+  <div style="margin: 10px 12px 0; padding: 6px 0; border-radius: 28px; background: #1D1B20">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+      <a href="B-Settings.dc.html" style="display: flex; align-items: center; gap: 14px; padding: 9px 16px; text-decoration: none; color: inherit">
+        <div style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: {{r.bg}}; color: {{r.fg}}; display: flex; align-items: center; justify-content: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"/></svg>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 16px; font-weight: 500">{{r.title}}</span>
+          <span style="font-size: 13px; color: #CAC4D0">{{r.sub}}</span>
+        </div>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; align-items: center; gap: 12px">
+    <nav style="flex: 1; height: 64px; border-radius: 32px; background: #2B2930; display: flex; align-items: center; justify-content: space-around; padding: 0 8px; box-shadow: 0 6px 18px rgba(0,0,0,.45)">
+      <a href="B-List.dc.html" aria-label="Чаты" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h12a2 2 0 012 2v10a2 2 0 01-2 2H9l-5 4V5z"/></svg>
+      </a>
+      <a href="B-Contacts.dc.html" aria-label="Контакты" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>
+      </a>
+      <a href="B-Calls.dc.html" aria-label="Звонки" style="width: 48px; height: 48px; color: #CAC4D0; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg>
+      </a>
+      <a href="B-Settings.dc.html" aria-label="Настройки" style="width: 56px; height: 48px; border-radius: 24px; background: #4F378A; color: #EADDFF; display: flex; align-items: center; justify-content: center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </a>
+    </nav>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = [
+      { title: 'Оформление', sub: 'Тема, цвета, размер текста', bg: '#633B48', fg: '#FFD8E4', icon: 'M12 3a9 9 0 100 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 005-5c0-4.4-4-8-9-8zM7.5 12h.01M10 7.5h.01M15 8h.01' },
+      { title: 'Конфиденциальность', sub: 'Последняя активность, код-пароль', bg: '#2F4A33', fg: '#C8EBC9', icon: 'M6 11V8a6 6 0 0112 0v3M5 11h14v10H5z' },
+      { title: 'Уведомления и звуки', sub: 'Сообщения, группы, звонки', bg: '#5C4200', fg: '#FFDEA6', icon: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4' },
+      { title: 'Данные и память', sub: 'Автозагрузка медиа, кэш', bg: '#264778', fg: '#D6E3FF', icon: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
+      { title: 'Папки с чатами', sub: 'Личные, работа, каналы', bg: '#4F378A', fg: '#EADDFF', icon: 'M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z' },
+      { title: 'Язык', sub: 'Русский', bg: '#2B4A4A', fg: '#C2ECEC', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z' }
+    ];
+    return { rows };
+  }
+}
+</script>
+</body>
+</html>
