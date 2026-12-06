@@ -1076,6 +1076,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
             }
             SharedConfig.badPasscodeTries = 0;
             SharedConfig.saveConfig();
+            org.telegram.messenger.MGramPrivacy.setDecoyMode(false); // MGram: the real passcode was entered
 
             passwordEditText.clearFocus();
             AndroidUtilities.hideKeyboard(passwordEditText);

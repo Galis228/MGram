@@ -1,3 +1,11 @@
+# 15
+How it works guide: MGram Settings → Security — the fake passcode, hidden and locked chats step by step
+Hidden chats are no longer found in search and send no notifications
+After the fake passcode locked chats disappear too, and the Security section and lock items in the chat menu are hidden
+Interface scale: MGram Settings → Appearance (90–120 %)
+The back gesture shrinks the page with rounded corners, like Android
+Haptics on switches and when sending a message
+Extra items removed from the Media section
 # 14
 MGram Settings split into sections with icons, illustrations and live examples
 Switches in the chat menu: Ghost in this chat, Screenshot protection, Lock chat, Hide chat

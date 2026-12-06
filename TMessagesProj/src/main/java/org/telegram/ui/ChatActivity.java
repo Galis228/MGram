@@ -35078,6 +35078,10 @@ public class ChatActivity extends BaseFragment implements
         mgramSetSwitch(headerItem.getSubItem(mgram_ghost_chat), MGramConfig.isGhostChat(currentAccount, dialog_id));
         mgramSetSwitch(headerItem.getSubItem(mgram_lock_chat), MGramPrivacy.isLocked(currentAccount, dialog_id));
         mgramSetSwitch(headerItem.getSubItem(mgram_hide_chat), MGramPrivacy.isHidden(currentAccount, dialog_id));
+        // with the fake passcode the privacy items are not offered
+        View lock = headerItem.getSubItem(mgram_lock_chat), hide = headerItem.getSubItem(mgram_hide_chat);
+        if (lock != null) lock.setVisibility(MGramPrivacy.decoyMode ? View.GONE : View.VISIBLE);
+        if (hide != null) hide.setVisibility(MGramPrivacy.decoyMode ? View.GONE : View.VISIBLE);
     }
 
     /** MGram: a locked chat opens only after a fingerprint or the screen lock. */

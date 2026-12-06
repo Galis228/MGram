@@ -1118,6 +1118,17 @@ public class NotificationsController extends BaseController implements Notificat
             }
         }
 
+        if (messageObjects != null) {
+            // MGram: no notifications from hidden chats (and from locked ones while the fake passcode is in use)
+            for (int i = 0; i < messageObjects.size(); ++i) {
+                final MessageObject messageObject = messageObjects.get(i);
+                if (messageObject != null && MGramPrivacy.conceals(currentAccount, messageObject.getDialogId())) {
+                    messageObjects.remove(i);
+                    i--;
+                }
+            }
+        }
+
         if (messageObjects.isEmpty()) {
             if (countDownLatch != null) {
                 countDownLatch.countDown();

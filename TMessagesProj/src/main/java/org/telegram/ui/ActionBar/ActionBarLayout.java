@@ -1685,6 +1685,52 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         predictiveBackHasProgress = t > 0;
         containerView.setTranslationX(dx);
         setInnerTranslationX(dx);
+        mgramBackShape(t);
+    }
+
+    // MGram: Android-style predictive back, the page shrinks and gets rounded corners
+    private ViewOutlineProvider mgramOldOutline;
+    private boolean mgramOldClip, mgramShaped;
+    private float mgramBackProgress;
+
+    private void mgramBackShape(float t) {
+        if (containerView == null) return;
+        org.telegram.messenger.MGramConfig.load();
+        if (!org.telegram.messenger.MGramConfig.backAnimation) {
+            if (!mgramShaped) return;
+            t = 0;
+        }
+        mgramBackProgress = t;
+        if (t > 0 && !mgramShaped) {
+            mgramShaped = true;
+            mgramOldOutline = containerView.getOutlineProvider();
+            mgramOldClip = containerView.getClipToOutline();
+            containerView.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(32) * Math.min(1f, mgramBackProgress * 3f));
+                }
+            });
+            containerView.setClipToOutline(true);
+        }
+        if (!mgramShaped) return;
+        final float scale = 1f - 0.1f * CubicBezierInterpolator.StandardDecelerate.getInterpolation(Math.min(1f, t));
+        containerView.setPivotX(predictiveBackLeft ? containerView.getWidth() * 0.9f : containerView.getWidth() * 0.1f);
+        containerView.setPivotY(containerView.getHeight() / 2f);
+        containerView.setScaleX(scale);
+        containerView.setScaleY(scale);
+        containerView.invalidateOutline();
+    }
+
+    private void mgramBackShapeReset() {
+        if (!mgramShaped || containerView == null) return;
+        mgramShaped = false;
+        mgramBackProgress = 0;
+        containerView.setScaleX(1f);
+        containerView.setScaleY(1f);
+        containerView.setOutlineProvider(mgramOldOutline);
+        containerView.setClipToOutline(mgramOldClip);
+        mgramOldOutline = null;
     }
 
     public void onBackCancelled() {
@@ -1743,6 +1789,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
         }
 
+        if (mgramShaped && backAnimation) {
+            final float from = mgramBackProgress;
+            ValueAnimator shapeAnimator = ValueAnimator.ofFloat(1f, 0f);
+            shapeAnimator.addUpdateListener(a -> mgramBackShape(from * (float) a.getAnimatedValue()));
+            shapeAnimator.setDuration(250);
+            animatorSet.playTogether(shapeAnimator);
+        }
         Animator customTransition = currentFragment.getCustomSlideTransition(false, backAnimation, distToMove);
         if (customTransition != null) {
             animatorSet.playTogether(customTransition);
@@ -1762,6 +1815,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             public void onAnimationCancel(Animator animation) {
                 cancelled = true;
                 predictiveBackInProgress = false;
+                mgramBackShapeReset();
                 containerView.setAlpha(1.0f);
                 onSlideAnimationEnd(true);
                 backAnimator = null;
@@ -1770,6 +1824,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             public void onAnimationEnd(Animator animator) {
                 if (cancelled) return;
                 predictiveBackInProgress = false;
+                mgramBackShapeReset();
                 containerView.setAlpha(1.0f);
                 onSlideAnimationEnd(backAnimation);
                 backAnimator = null;

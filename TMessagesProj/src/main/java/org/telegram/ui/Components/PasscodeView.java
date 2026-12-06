@@ -1097,6 +1097,9 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
     protected void processDone(boolean fingerprint) {
         if (dismissing || getVisibility() != VISIBLE) return;
+        if (fingerprint) {
+            org.telegram.messenger.MGramPrivacy.setDecoyMode(false); // MGram: the owner's fingerprint opens everything
+        }
         if (!fingerprint) {
             if (SharedConfig.passcodeRetryInMs > 0) {
                 return;
@@ -1113,7 +1116,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             }
             final boolean mgramRealPasscode = SharedConfig.checkPasscode(password);
             if (mgramRealPasscode) {
-                org.telegram.messenger.MGramPrivacy.decoyMode = false;
+                org.telegram.messenger.MGramPrivacy.setDecoyMode(false);
             }
             // MGram: the fake passcode also unlocks, but hidden and locked chats stay closed
             if (!mgramRealPasscode && !org.telegram.messenger.MGramPrivacy.checkFakePasscode(password)) {

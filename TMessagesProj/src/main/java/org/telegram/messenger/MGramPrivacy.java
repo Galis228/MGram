@@ -10,6 +10,7 @@ import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
 
+import org.telegram.messenger.DialogObject;
 import org.telegram.tgnet.TLRPC;
 
 import java.security.MessageDigest;
@@ -43,6 +44,8 @@ public class MGramPrivacy {
             prefs().edit().remove("lock_" + account + "_" + dialogId).apply();
         }
         unlockedNow.remove(account + "_" + dialogId);
+        lockedCache = null;
+        hiddenVersion++;
     }
 
     public static boolean isUnlockedNow(int account, long dialogId) {
@@ -158,47 +161,106 @@ public class MGramPrivacy {
     }
 
     private static ArrayList<TLRPC.Dialog> lastSource, lastResult;
+    private static TLRPC.Dialog lastFirst;
     private static int lastSize = -1, lastVersion = -1, lastAccount = -1;
 
     /** The chat list without hidden chats (a cached copy, made only when there are hidden chats). */
     public static ArrayList<TLRPC.Dialog> filterDialogs(int account, ArrayList<TLRPC.Dialog> source) {
-        if (source == null || hiddenKeys().isEmpty()) {
-            return source;
-        }
-        String prefix = account + "_";
-        boolean any = false;
-        for (String k : hiddenKeys()) {
-            if (k.startsWith(prefix)) {
-                any = true;
-                break;
-            }
-        }
-        if (!any) {
+        if (source == null || !concealsAny(account)) {
             return source;
         }
         if (source == lastSource && source.size() == lastSize && hiddenVersion == lastVersion && account == lastAccount && lastResult != null
-                && (lastSize == 0 || source.get(0) == (lastSource.isEmpty() ? null : lastSource.get(0)))) {
+                && (lastSize == 0 || source.get(0) == lastFirst)) {
             return lastResult;
         }
         ArrayList<TLRPC.Dialog> out = new ArrayList<>(source.size());
         for (int i = 0; i < source.size(); i++) {
             TLRPC.Dialog d = source.get(i);
-            if (d == null || !isHidden(account, d.id)) {
+            if (d == null || !conceals(account, d.id)) {
                 out.add(d);
             }
         }
         lastSource = source;
         lastSize = source.size();
+        lastFirst = lastSize == 0 ? null : source.get(0);
         lastVersion = hiddenVersion;
         lastAccount = account;
         lastResult = out;
         return out;
     }
 
+    private static Set<String> lockedCache;
+
+    private static Set<String> lockedKeys() {
+        Set<String> set = lockedCache;
+        if (set == null) {
+            set = new HashSet<>();
+            for (String k : prefs().getAll().keySet()) {
+                if (k.startsWith("lock_")) {
+                    set.add(k.substring(5));
+                }
+            }
+            lockedCache = set;
+        }
+        return set;
+    }
+
+    private static boolean anyFor(Set<String> keys, int account) {
+        String prefix = account + "_";
+        for (String k : keys) {
+            if (k.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the chat must not show up anywhere now: it is hidden, or locked while the fake passcode is in use. */
+    public static boolean conceals(int account, long dialogId) {
+        if (dialogId == 0) {
+            return false;
+        }
+        String key = account + "_" + dialogId;
+        return hiddenKeys().contains(key) || decoyMode && lockedKeys().contains(key);
+    }
+
+    /** The same for a user, chat or secret chat object from search results. */
+    public static boolean concealsObject(int account, Object obj) {
+        if (obj instanceof TLRPC.User) {
+            return conceals(account, ((TLRPC.User) obj).id);
+        } else if (obj instanceof TLRPC.Chat) {
+            return conceals(account, -((TLRPC.Chat) obj).id);
+        } else if (obj instanceof TLRPC.EncryptedChat) {
+            return conceals(account, DialogObject.makeEncryptedDialogId(((TLRPC.EncryptedChat) obj).id));
+        }
+        return false;
+    }
+
+    private static boolean concealsAny(int account) {
+        return anyFor(hiddenKeys(), account) || decoyMode && anyFor(lockedKeys(), account);
+    }
+
     // ---------- fake passcode ----------
 
     /** True after the app was unlocked with the fake passcode, until the real one is used. */
-    public static boolean decoyMode;
+    public static boolean decoyMode = prefs().getBoolean("decoy", false);
+
+    /** Turns the decoy mode on or off and redraws the chat lists. */
+    public static void setDecoyMode(boolean value) {
+        if (decoyMode == value) {
+            return;
+        }
+        decoyMode = value;
+        prefs().edit().putBoolean("decoy", value).apply();
+        hiddenVersion++;
+        AndroidUtilities.runOnUIThread(() -> {
+            for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                if (UserConfig.getInstance(a).isClientActivated()) {
+                    NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.dialogsNeedReload);
+                }
+            }
+        });
+    }
 
     private static String hash(String code) {
         try {
@@ -230,8 +292,7 @@ public class MGramPrivacy {
     public static boolean checkFakePasscode(String code) {
         String stored = prefs().getString("fakePin", null);
         if (!TextUtils.isEmpty(stored) && !TextUtils.isEmpty(code) && stored.equals(hash(code))) {
-            decoyMode = true;
-            hiddenVersion++;
+            setDecoyMode(true);
             return true;
         }
         return false;

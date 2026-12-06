@@ -11773,6 +11773,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }, resourcesProvider);
             return true;
         } else {
+            org.telegram.messenger.MGramConfig.haptic(sendButton, org.telegram.messenger.MGramConfig.HAPTIC_SEND);
             return sendMessageInternal(true, 0, 0, 0, true);
         }
     }

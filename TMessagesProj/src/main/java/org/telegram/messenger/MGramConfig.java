@@ -51,6 +51,48 @@ public class MGramConfig {
     public static boolean saveEdits;
     /** Avatars as rounded squares instead of circles (chat list, chat header). */
     public static boolean avatarSquareShape;
+    /** Android-style back gesture: the page shrinks with rounded corners while swiping back. */
+    public static boolean backAnimation;
+    /** Pixel-style haptics on switches and when sending. */
+    public static boolean haptics;
+
+    /** Interface scale in percent (everything: text, buttons, avatars). Read before the settings are loaded. */
+    public static int uiScale(android.content.Context context) {
+        try {
+            return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("uiScale", 100);
+        } catch (Throwable e) {
+            return 100;
+        }
+    }
+
+    public static void setUiScale(int percent) {
+        prefs().edit().putInt("uiScale", percent).commit();
+    }
+
+    public static final int HAPTIC_TOGGLE_ON = 1, HAPTIC_TOGGLE_OFF = 2, HAPTIC_SEND = 3;
+
+    /** A short vibration in the style of Pixel (follows the system "touch feedback" setting). */
+    public static void haptic(android.view.View view, int kind) {
+        if (view == null) {
+            return;
+        }
+        load();
+        if (!haptics) {
+            return;
+        }
+        int constant;
+        if (kind == HAPTIC_SEND) {
+            constant = android.os.Build.VERSION.SDK_INT >= 30 ? android.view.HapticFeedbackConstants.CONFIRM : android.view.HapticFeedbackConstants.KEYBOARD_TAP;
+        } else if (android.os.Build.VERSION.SDK_INT >= 34) {
+            constant = kind == HAPTIC_TOGGLE_ON ? android.view.HapticFeedbackConstants.TOGGLE_ON : android.view.HapticFeedbackConstants.TOGGLE_OFF;
+        } else {
+            constant = android.view.HapticFeedbackConstants.CLOCK_TICK;
+        }
+        try {
+            view.performHapticFeedback(constant);
+        } catch (Throwable ignore) {
+        }
+    }
 
     public static boolean avatarSquare() {
         load();
@@ -80,6 +122,8 @@ public class MGramConfig {
         hidePremium = p.getBoolean("hidePremium", false);
         avatarSquareShape = p.getBoolean("avatarSquare", false);
         saveEdits = p.getBoolean("saveEdits", true);
+        backAnimation = p.getBoolean("backAnim", true);
+        haptics = p.getBoolean("haptics", true);
         loaded = true;
     }
 
@@ -122,6 +166,8 @@ public class MGramConfig {
             case "hidePremium": hidePremium = value; break;
             case "avatarSquare": avatarSquareShape = value; break;
             case "saveEdits": saveEdits = value; break;
+            case "backAnim": backAnimation = value; break;
+            case "haptics": haptics = value; break;
         }
     }
 

@@ -25,6 +25,7 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MGramConfig;
@@ -65,7 +66,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     // sections
     public static final int SECTION_MAIN = 0, SECTION_GHOST = 1, SECTION_MESSAGES = 2, SECTION_MEDIA = 3,
             SECTION_SECURITY = 4, SECTION_APPEARANCE = 5, SECTION_NOTIFICATIONS = 6, SECTION_UPDATES = 7,
-            SECTION_BACKUP = 8, SECTION_DEV = 9, SECTION_HIDDEN = 10;
+            SECTION_BACKUP = 8, SECTION_DEV = 9, SECTION_HIDDEN = 10, SECTION_GUIDE = 11;
 
     // main screen entries: 100 + section
     private static final int OPEN_SECTION = 100;
@@ -89,6 +90,10 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_QUIET_END = 17;
     private static final int BUTTON_QUIET_PINNED = 18;
     private static final int BUTTON_TRANSLATE = 19;
+    private static final int BUTTON_GUIDE = 50;
+    private static final int BUTTON_GUIDE_PASSCODE = 51;
+    private static final int BUTTON_GUIDE_FAKE_PIN = 52;
+    private static final int BUTTON_UI_SCALE = 53;
     private static final int REQUEST_IMPORT = 4401;
     // hidden chats list: 10000 + index
     private static final int HIDDEN_CHAT = 10000;
@@ -96,7 +101,8 @@ public class MGramSettingsActivity extends UniversalFragment {
     // simple MGramConfig switches: id -> key
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
             SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27,
-            SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30, SW_SAVE_EDITS = 31;
+            SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30, SW_SAVE_EDITS = 31,
+            SW_BACK_ANIM = 32, SW_HAPTICS = 33;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -125,6 +131,8 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_HIDE_PREMIUM: return "hidePremium";
             case SW_AVATAR_SQUARE: return "avatarSquare";
             case SW_SAVE_EDITS: return "saveEdits";
+            case SW_BACK_ANIM: return "backAnim";
+            case SW_HAPTICS: return "haptics";
         }
         return null;
     }
@@ -143,6 +151,8 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_HIDE_PREMIUM: return MGramConfig.hidePremium;
             case SW_AVATAR_SQUARE: return MGramConfig.avatarSquareShape;
             case SW_SAVE_EDITS: return MGramConfig.saveEdits;
+            case SW_BACK_ANIM: return MGramConfig.backAnimation;
+            case SW_HAPTICS: return MGramConfig.haptics;
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -185,6 +195,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SECTION_BACKUP: return getString(R.string.MGramBackupHeader);
             case SECTION_DEV: return getString(R.string.MGramSectionDev);
             case SECTION_HIDDEN: return getString(R.string.MGramHiddenChats);
+            case SECTION_GUIDE: return getString(R.string.MGramGuideTitle);
         }
         return getString(R.string.MGramSettings);
     }
@@ -319,6 +330,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SECTION_BACKUP: fillBackup(items); break;
             case SECTION_DEV: fillDev(items); break;
             case SECTION_HIDDEN: fillHidden(items); break;
+            case SECTION_GUIDE: fillGuide(items); break;
         }
     }
 
@@ -334,6 +346,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(tile(SECTION_GHOST, new int[]{0xFFB44CFF, 0xFF6A3DE8}, R.drawable.msg_mgram_ghost, R.string.MGramSectionGhost, R.string.MGramSectionGhostInfo));
         items.add(tile(SECTION_MESSAGES, new int[]{IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom}, R.drawable.settings_chat, R.string.MGramMessagesHeader, R.string.MGramSectionMessagesInfo));
         items.add(tile(SECTION_MEDIA, new int[]{IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom}, R.drawable.settings_data, R.string.MGramMediaHeader, R.string.MGramSectionMediaInfo));
+        if (!MGramPrivacy.decoyMode) // with the fake passcode the security section is not shown
         items.add(tile(SECTION_SECURITY, new int[]{IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom}, R.drawable.settings_privacy, R.string.MGramSecurityHeader, R.string.MGramSectionSecurityInfo));
         items.add(tile(SECTION_NOTIFICATIONS, new int[]{IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom}, R.drawable.settings_sounds, R.string.MGramSectionNotifications, R.string.MGramSectionNotificationsInfo));
         items.add(tile(SECTION_APPEARANCE, new int[]{IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom}, R.drawable.settings_chat, R.string.MGramAppearanceHeader, R.string.MGramSectionAppearanceInfo));
@@ -379,13 +392,13 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(sw(TG_AUTOPLAY_VIDEO, getString(R.string.MGramAutoplayVideo)));
         items.add(sw(TG_ANIMATED_STICKERS, getString(R.string.MGramAnimatedStickers)));
         items.add(UItem.asShadow(null));
-        items.add(UItem.asButton(BUTTON_AUTO_DOWNLOAD, getString(R.string.MGramAutoDownload)));
-        items.add(UItem.asButton(BUTTON_CACHE, getString(R.string.MGramCacheCleanup)));
-        items.add(UItem.asShadow(getString(R.string.MGramAutoDownloadInfo)));
     }
 
     private void fillSecurity(ArrayList<UItem> items) {
         items.add(UItem.asCustom(header(R.drawable.settings_privacy, IconBackgroundColors.RED.top, IconBackgroundColors.RED.bottom, getString(R.string.MGramSecurityHeaderInfo))));
+        items.add(SettingsActivity.SettingCell.Factory.of(BUTTON_GUIDE, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.msg_help,
+                getString(R.string.MGramGuideTitle), getString(R.string.MGramGuideSubtitle)));
+        items.add(UItem.asShadow(null));
         items.add(sw(SW_LOGIN_ALERTS, getString(R.string.MGramLoginAlerts)));
         items.add(UItem.asShadow(getString(R.string.MGramSecurityInfo)));
         items.add(UItem.asButton(BUTTON_HIDDEN_CHATS, getString(R.string.MGramHiddenChats),
@@ -409,6 +422,11 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
         items.add(sw(SW_HIDE_PREMIUM, getString(R.string.MGramHidePremium)));
         items.add(UItem.asShadow(getString(R.string.MGramHidePremiumInfo)));
+        items.add(UItem.asHeader(getString(R.string.MGramInterfaceHeader)));
+        items.add(UItem.asButton(BUTTON_UI_SCALE, getString(R.string.MGramUiScale), MGramConfig.uiScale(getContext()) + " %"));
+        items.add(sw(SW_BACK_ANIM, getString(R.string.MGramBackAnimation)));
+        items.add(sw(SW_HAPTICS, getString(R.string.MGramHaptics)));
+        items.add(UItem.asShadow(getString(R.string.MGramInterfaceInfo)));
         items.add(UItem.asHeader(getString(R.string.MGramIconHeader)));
         if (iconsCell == null) {
             iconsCell = new AppIconsSelectorCell(getContext(), this, currentAccount);
@@ -450,6 +468,195 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asCustom(header(R.drawable.settings_features, IconBackgroundColors.GRAY.top, IconBackgroundColors.GRAY.bottom, getString(R.string.MGramDevModeInfo))));
         items.add(sw(SW_DEV_MODE, getString(R.string.MGramDevMode)));
         items.add(UItem.asShadow(null));
+    }
+
+    private final android.util.SparseArray<View> guideViews = new android.util.SparseArray<>();
+
+    private void fillGuide(ArrayList<UItem> items) {
+        items.add(UItem.asCustom(guideView(0)));
+        items.add(UItem.asShadow(getString(R.string.MGramGuidePreviewInfo)));
+        items.add(UItem.asCustom(guideView(1)));
+        boolean passcodeOn = SharedConfig.passcodeHash != null && SharedConfig.passcodeHash.length() > 0;
+        items.add(UItem.asButton(BUTTON_GUIDE_PASSCODE, getString(passcodeOn ? R.string.MGramGuidePasscodeOn : R.string.MGramGuidePasscodeOpen)));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asCustom(guideView(2)));
+        items.add(UItem.asButton(BUTTON_GUIDE_FAKE_PIN, getString(R.string.MGramFakePin),
+                getString(MGramPrivacy.hasFakePasscode() ? R.string.MGramFakePinSet : R.string.MGramFakePinNotSet)));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asCustom(guideView(3)));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asCustom(guideView(4)));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asCustom(guideView(5)));
+        items.add(UItem.asShadow(null));
+        items.add(UItem.asCustom(guideView(6)));
+        items.add(UItem.asShadow(getString(R.string.MGramGuideTips)));
+    }
+
+    private View guideView(int index) {
+        View v = guideViews.get(index);
+        if (v == null) {
+            if (index == 0) {
+                v = guideComparison();
+            } else {
+                final int[][] steps = {
+                        {R.string.MGramGuideStep1Title, R.string.MGramGuideStep1Text},
+                        {R.string.MGramGuideStep2Title, R.string.MGramGuideStep2Text},
+                        {R.string.MGramGuideStep3Title, R.string.MGramGuideStep3Text},
+                        {R.string.MGramGuideStep4Title, R.string.MGramGuideStep4Text},
+                        {R.string.MGramGuideStep5Title, R.string.MGramGuideStep5Text},
+                        {R.string.MGramGuideStep6Title, R.string.MGramGuideStep6Text},
+                };
+                v = guideStep(index, getString(steps[index - 1][0]), AndroidUtilities.replaceTags(getString(steps[index - 1][1])));
+            }
+            guideViews.put(index, v);
+        }
+        return v;
+    }
+
+    /** A numbered step: a colored circle with the number, a title and the text. */
+    private View guideStep(int number, CharSequence title, CharSequence text) {
+        Context context = getContext();
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(18), dp(14), dp(18), dp(14));
+        row.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+
+        TextView num = new TextView(context);
+        num.setText(String.valueOf(number));
+        num.setGravity(Gravity.CENTER);
+        num.setTextColor(0xFFFFFFFF);
+        num.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        num.setTypeface(AndroidUtilities.bold());
+        GradientDrawable circle = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFB44CFF, 0xFF6A3DE8});
+        circle.setShape(GradientDrawable.OVAL);
+        num.setBackground(circle);
+        row.addView(num, LayoutHelper.createLinear(32, 32, 0, 0, 14, 0));
+
+        LinearLayout col = new LinearLayout(context);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(context);
+        t.setText(title);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        t.setTypeface(AndroidUtilities.bold());
+        t.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider()));
+        col.addView(t, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+        TextView b = new TextView(context);
+        b.setText(text);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        b.setLineSpacing(dp(2), 1f);
+        b.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, getResourceProvider()));
+        col.addView(b, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
+        row.addView(col, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    /** Two small chat lists side by side: after the real passcode and after the fake one. */
+    private View guideComparison() {
+        Context context = getContext();
+        LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        layout.setPadding(dp(12), dp(18), dp(12), dp(18));
+        layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+        final String[] names = {getString(R.string.MGramGuideChatMom), getString(R.string.MGramGuideChatWork), getString(R.string.MGramGuideChatPersonal), getString(R.string.MGramGuideChatSecret)};
+        final int[] colors = {0xFFFF8A65, 0xFF4FC3F7, 0xFF81C784, 0xFFBA68C8};
+        for (int side = 0; side < 2; side++) {
+            LinearLayout phone = new LinearLayout(context);
+            phone.setOrientation(LinearLayout.VERTICAL);
+            phone.setPadding(dp(10), dp(10), dp(10), dp(10));
+            GradientDrawable frame = new GradientDrawable();
+            frame.setCornerRadius(dp(18));
+            frame.setColor(Theme.getColor(Theme.key_windowBackgroundGray, getResourceProvider()));
+            frame.setStroke(dp(side == 1 ? 2 : 1), side == 1 ? 0xFFB44CFF : Theme.getColor(Theme.key_divider, getResourceProvider()));
+            phone.setBackground(frame);
+
+            TextView caption = new TextView(context);
+            caption.setText(getString(side == 0 ? R.string.MGramGuideRealCode : R.string.MGramGuideFakeCode));
+            caption.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            caption.setTypeface(AndroidUtilities.bold());
+            caption.setTextColor(side == 1 ? 0xFFB44CFF : Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider()));
+            phone.addView(caption, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 2, 0, 0, 8));
+
+            for (int i = 0; i < 4; i++) {
+                // 0, 1: ordinary; 2: locked; 3: hidden (never in the list, shown dimmed on the left)
+                boolean visible = side == 0 ? true : i < 2;
+                LinearLayout chat = new LinearLayout(context);
+                chat.setOrientation(LinearLayout.HORIZONTAL);
+                chat.setGravity(Gravity.CENTER_VERTICAL);
+                chat.setPadding(0, dp(5), 0, dp(5));
+                TextView avatar = new TextView(context);
+                avatar.setText(names[i].substring(0, 1));
+                avatar.setGravity(Gravity.CENTER);
+                avatar.setTextColor(0xFFFFFFFF);
+                avatar.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                avatar.setTypeface(AndroidUtilities.bold());
+                GradientDrawable a = new GradientDrawable();
+                a.setShape(GradientDrawable.OVAL);
+                a.setColor(colors[i]);
+                avatar.setBackground(a);
+                chat.addView(avatar, LayoutHelper.createLinear(28, 28, 0, 0, 8, 0));
+                TextView name = new TextView(context);
+                String label = names[i];
+                if (i == 2) label += "  🔒";
+                if (i == 3) label += "  👻";
+                name.setText(label);
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider()));
+                chat.addView(name, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+                if (!visible) {
+                    chat.setAlpha(0f); // the place stays empty: these chats are gone
+                } else if (i == 3) {
+                    chat.setAlpha(0.45f);
+                }
+                phone.addView(chat, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            }
+            layout.addView(phone, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, side == 0 ? 0 : 6, 0, side == 0 ? 6 : 0, 0));
+        }
+        return layout;
+    }
+
+    private void pickUiScale() {
+        final int[] values = {90, 100, 110, 120};
+        CharSequence[] labels = new CharSequence[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = values[i] == 100 ? values[i] + " % · " + getString(R.string.MGramUiScaleDefault) : values[i] + " %";
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(getString(R.string.MGramUiScale));
+        builder.setItems(labels, (d, which) -> {
+            if (values[which] == MGramConfig.uiScale(getContext())) {
+                return;
+            }
+            MGramConfig.setUiScale(values[which]);
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+            AlertDialog.Builder restart = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+            restart.setTitle(getString(R.string.MGramUiScale));
+            restart.setMessage(getString(R.string.MGramUiScaleRestart));
+            restart.setPositiveButton(getString(R.string.MGramRestartNow), (d2, w2) -> restartApp());
+            restart.setNegativeButton(getString(R.string.MGramLater), null);
+            showDialog(restart.create());
+        });
+        showDialog(builder.create());
+    }
+
+    private void restartApp() {
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        try {
+            Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+            if (launch != null && launch.getComponent() != null) {
+                activity.startActivity(Intent.makeRestartActivityTask(launch.getComponent()));
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        Runtime.getRuntime().exit(0);
     }
 
     private void fillHidden(ArrayList<UItem> items) {
@@ -520,6 +727,18 @@ public class MGramSettingsActivity extends UniversalFragment {
             }
             case BUTTON_HIDDEN_CHATS:
                 openHiddenChats();
+                return;
+            case BUTTON_GUIDE:
+                presentFragment(new MGramSettingsActivity(SECTION_GUIDE));
+                return;
+            case BUTTON_GUIDE_PASSCODE:
+                presentFragment(PasscodeActivity.determineOpenFragment());
+                return;
+            case BUTTON_GUIDE_FAKE_PIN:
+                editFakePin();
+                return;
+            case BUTTON_UI_SCALE:
+                pickUiScale();
                 return;
             case BUTTON_FAKE_PIN:
                 editFakePin();

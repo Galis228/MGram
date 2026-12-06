@@ -252,7 +252,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             HintDialogCell cell = (HintDialogCell) holder.itemView;
 
-            TLRPC.TL_topPeer peer = MediaDataController.getInstance(currentAccount).hints.get(position);
+            TLRPC.TL_topPeer peer = mgramHints().get(position);
             TLRPC.Dialog dialog = new TLRPC.TL_dialog();
             TLRPC.Chat chat = null;
             TLRPC.User user = null;
@@ -279,11 +279,27 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
 
         @Override
         public int getItemCount() {
-            return MediaDataController.getInstance(currentAccount).hints.size();
+            return mgramHints().size();
+        }
+
+        /** The top people without hidden chats. */
+        private ArrayList<TLRPC.TL_topPeer> mgramHints() {
+            ArrayList<TLRPC.TL_topPeer> all = MediaDataController.getInstance(currentAccount).hints;
+            ArrayList<TLRPC.TL_topPeer> out = new ArrayList<>(all.size());
+            for (TLRPC.TL_topPeer p : all) {
+                long did = p.peer.user_id != 0 ? p.peer.user_id : p.peer.channel_id != 0 ? -p.peer.channel_id : -p.peer.chat_id;
+                if (!org.telegram.messenger.MGramPrivacy.conceals(currentAccount, did)) {
+                    out.add(p);
+                }
+            }
+            return out;
         }
     }
 
     private boolean filter(Object obj) {
+        if (org.telegram.messenger.MGramPrivacy.concealsObject(currentAccount, obj)) {
+            return false; // MGram: hidden chats are not found
+        }
         if (dialogsType != DialogsActivity.DIALOGS_TYPE_START_ATTACH_BOT) {
             return true;
         }
@@ -467,6 +483,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (org.telegram.messenger.MGramPrivacy.conceals(currentAccount, did)) {
+                                continue; // MGram: hidden chats are not found
+                            }
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;
@@ -625,6 +644,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         for (int a = 0; a < res.messages.size(); a++) {
                             TLRPC.Message message = res.messages.get(a);
                             long did = MessageObject.getDialogId(message);
+                            if (org.telegram.messenger.MGramPrivacy.conceals(currentAccount, did)) {
+                                continue; // MGram: hidden chats are not found
+                            }
                             int maxId = MessagesController.getInstance(currentAccount).deletedHistory.get(did);
                             if (maxId != 0 && message.id <= maxId) {
                                 continue;

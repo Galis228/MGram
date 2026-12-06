@@ -2877,6 +2877,11 @@ public class AndroidUtilities {
         try {
             float oldDensity = density;
             density = context.getResources().getDisplayMetrics().density;
+            // MGram: interface scale (Settings MGram > Appearance)
+            final int mgramScale = MGramConfig.uiScale(context);
+            if (mgramScale != 100 && mgramScale >= 80 && mgramScale <= 130) {
+                density = density * mgramScale / 100f;
+            }
             float newDensity = density;
             if (firstConfigurationWas && Math.abs(oldDensity - newDensity) > 0.001) {
                 Theme.reloadAllResources(context);

@@ -287,6 +287,7 @@ public class Switch extends View implements Theme.Colorable {
             isChecked = checked;
             if (attachedToWindow && animated) {
                 animateToCheckedState(checked);
+                org.telegram.messenger.MGramConfig.haptic(this, checked ? org.telegram.messenger.MGramConfig.HAPTIC_TOGGLE_ON : org.telegram.messenger.MGramConfig.HAPTIC_TOGGLE_OFF);
             } else {
                 cancelCheckAnimator();
                 setProgress(checked ? 1.0f : 0.0f);
