@@ -1,0 +1,65 @@
+# Weekly check for a new Telegram for Android version in DrKLO/Telegram.
+# When upstream is ahead of the Telegram version MGram is based on
+# (APP_VERSION_NAME in gradle.properties), an issue is opened as a reminder.
+name: Telegram update check
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: false
+
+      - name: Compare versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ours=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          upstream_props=$(curl -fsSL https://raw.githubusercontent.com/DrKLO/Telegram/HEAD/gradle.properties)
+          theirs=$(echo "$upstream_props" | grep '^APP_VERSION_NAME=' | cut -d= -f2 | tr -d '\r')
+          echo "MGram is based on Telegram $ours, upstream is at $theirs"
+
+          if [ -z "$theirs" ] || [ "$theirs" = "$ours" ]; then
+            echo "Up to date."
+            exit 0
+          fi
+          newest=$(printf '%s\n%s\n' "$ours" "$theirs" | sort -V | tail -1)
+          if [ "$newest" != "$theirs" ]; then
+            echo "Upstream is not newer."
+            exit 0
+          fi
+
+          title="Telegram $theirs is available (MGram is based on $ours)"
+          if gh issue list --state open --search "\"Telegram $theirs is available\" in:title" --json number --jq 'length' | grep -qv '^0$'; then
+            echo "Reminder issue already open."
+            exit 0
+          fi
+
+          gh label create upstream-update --color 6A3DE8 --description "New Telegram version to merge" 2>/dev/null || true
+          cat > body.md <<EOF
+          A new version of Telegram for Android has been published: **$theirs**.
+          MGram is currently based on **$ours**.
+
+          - Upstream source: https://github.com/DrKLO/Telegram
+          - Upstream commits: https://github.com/DrKLO/Telegram/commits/HEAD
+
+          To update, merge the upstream changes into MGram (MGram's own code lives in
+          \`MGram*.java\`, \`strings_mgram.xml\` and short marked insertions in Telegram files),
+          fix conflicts, build, and push to \`main\`: the release workflow publishes the
+          new APK and installed copies of MGram offer the update.
+
+          This issue was opened automatically by the weekly Telegram update check.
+          EOF
+          gh issue create --title "$title" --body-file body.md --label upstream-update

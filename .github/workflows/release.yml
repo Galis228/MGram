@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
+      - '.github/workflows/upstream-check.yml'
   workflow_dispatch:
 
 concurrency:
