@@ -2,12 +2,31 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MGramUpdater;
 import org.telegram.messenger.R;
+import org.telegram.ui.Cells.AppIconsSelectorCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -27,6 +46,11 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_SAVE_DELETED = 5;
     private static final int BUTTON_AUTO_UPDATE = 6;
     private static final int BUTTON_CHECK_UPDATE = 7;
+    private static final int BUTTON_BACKUP_EXPORT = 8;
+    private static final int BUTTON_BACKUP_IMPORT = 9;
+    private static final int REQUEST_IMPORT = 4401;
+
+    private AppIconsSelectorCell iconsCell;
 
     @Override
     public boolean onFragmentCreate() {
@@ -54,12 +78,24 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(BUTTON_SAVE_DELETED, getString(R.string.MGramSaveDeleted)).setChecked(MGramConfig.saveDeleted));
         items.add(UItem.asShadow(getString(R.string.MGramSaveDeletedInfo)));
 
+        items.add(UItem.asHeader(getString(R.string.MGramIconHeader)));
+        if (iconsCell == null) {
+            iconsCell = new AppIconsSelectorCell(getContext(), this, currentAccount);
+        }
+        items.add(UItem.asCustom(iconsCell));
+        items.add(UItem.asShadow(getString(R.string.MGramIconInfo)));
+
         items.add(UItem.asHeader(getString(R.string.MGramUpdatesHeader)));
         items.add(UItem.asCheck(BUTTON_AUTO_UPDATE, getString(R.string.MGramAutoUpdate)).setChecked(MGramConfig.autoUpdate));
         final int build = MGramUpdater.currentBuild();
         items.add(UItem.asButton(BUTTON_CHECK_UPDATE, getString(R.string.MGramCheckUpdate),
                 build > 0 ? LocaleController.formatString(R.string.MGramBuildNumber, build) : getString(R.string.MGramLocalBuild)));
         items.add(UItem.asShadow(getString(R.string.MGramUpdatesInfo)));
+
+        items.add(UItem.asHeader(getString(R.string.MGramBackupHeader)));
+        items.add(UItem.asButton(BUTTON_BACKUP_EXPORT, getString(R.string.MGramBackupExport)));
+        items.add(UItem.asButton(BUTTON_BACKUP_IMPORT, getString(R.string.MGramBackupImport)));
+        items.add(UItem.asShadow(getString(R.string.MGramBackupInfo)));
 
         items.add(UItem.asShadow(getString(R.string.MGramAbout)));
     }
@@ -68,6 +104,21 @@ public class MGramSettingsActivity extends UniversalFragment {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == BUTTON_CHECK_UPDATE) {
             MGramUpdater.check(getParentActivity(), true);
+            return;
+        }
+        if (item.id == BUTTON_BACKUP_EXPORT) {
+            exportSettings();
+            return;
+        }
+        if (item.id == BUTTON_BACKUP_IMPORT) {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            try {
+                startActivityForResult(intent, REQUEST_IMPORT);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
             return;
         }
         switch (item.id) {
@@ -106,6 +157,57 @@ public class MGramSettingsActivity extends UniversalFragment {
         }
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(true);
+        }
+    }
+
+    private void exportSettings() {
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        try {
+            File dir = new File(ApplicationLoader.applicationContext.getFilesDir(), "cache");
+            dir.mkdirs();
+            String date = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+            File file = new File(dir, "mgram-settings-" + date + ".json");
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(MGramConfig.exportJson().getBytes(StandardCharsets.UTF_8));
+            }
+            Uri uri = FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", file);
+            Intent intent = new Intent(Intent.ACTION_SEND);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_STREAM, uri);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(intent, getString(R.string.MGramBackupExport)));
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode != REQUEST_IMPORT || resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        try (InputStream in = activity.getContentResolver().openInputStream(data.getData())) {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int n;
+            while (in != null && (n = in.read(chunk)) > 0 && buffer.size() < 1024 * 1024) {
+                buffer.write(chunk, 0, n);
+            }
+            int count = MGramConfig.importJson(buffer.toString("UTF-8"));
+            Toast.makeText(activity, LocaleController.formatString(R.string.MGramBackupImported, count), Toast.LENGTH_SHORT).show();
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+            Toast.makeText(activity, getString(R.string.MGramBackupFailed), Toast.LENGTH_LONG).show();
         }
     }
 

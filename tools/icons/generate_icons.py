@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""
+MGram: generates the launcher icons (4 variants), their monochrome (themed) layers,
+legacy PNG mipmaps and the status bar notification icon.
+
+    pip install shapely svgelements pillow
+    python3 tools/icons/generate_icons.py
+
+Everything is drawn on the 108x108 adaptive icon canvas (visible area: the central 72,
+safe zone: the central 66). Design source: docs/design/logos/.
+"""
+import math
+import os
+
+from PIL import Image, ImageDraw
+from shapely.geometry import Polygon
+from shapely.ops import unary_union
+from svgelements import Path, Move, Close
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+RES = os.path.join(ROOT, 'TMessagesProj', 'src', 'main', 'res')
+
+
+def f(v):
+    return ('%.2f' % v).rstrip('0').rstrip('.')
+
+
+# ---------- shapes (SVG path data on the 108 canvas) ----------
+
+def rrect(x0, y0, x1, y1, r):
+    return (f"M{f(x0 + r)},{f(y0)}H{f(x1 - r)}A{f(r)},{f(r)} 0 0,1 {f(x1)},{f(y0 + r)}V{f(y1 - r)}"
+            f"A{f(r)},{f(r)} 0 0,1 {f(x1 - r)},{f(y1)}H{f(x0 + r)}A{f(r)},{f(r)} 0 0,1 {f(x0)},{f(y1 - r)}"
+            f"V{f(y0 + r)}A{f(r)},{f(r)} 0 0,1 {f(x0 + r)},{f(y0)}Z")
+
+
+def tail(x0, y1):
+    return f"M{f(x0 + 3)},{f(y1 - 12)}L{f(x0 + 20)},{f(y1 - 1)}L{f(x0 + 3)},{f(y1 + 10)}Z"
+
+
+def mletter(cx, cy, w, h, s):
+    x0 = cx - w / 2; x1 = cx + w / 2; y0 = cy - h / 2; y1 = cy + h / 2; vy = y0 + h * 0.55
+    return (f"M{f(x0)},{f(y1)}V{f(y0)}H{f(x0 + s)}L{f(cx)},{f(vy - s * 0.2)}L{f(x1 - s)},{f(y0)}H{f(x1)}V{f(y1)}"
+            f"H{f(x1 - s)}V{f(y0 + h * 0.42)}L{f(cx)},{f(vy + s * 0.9)}L{f(x0 + s)},{f(y0 + h * 0.42)}V{f(y1)}Z")
+
+
+def cookie(cx, cy, R, amp, n, steps=180):
+    pts = []
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
+        r = R + amp * math.cos(n * t)
+        pts.append((cx + r * math.cos(t - math.pi / 2), cy + r * math.sin(t - math.pi / 2)))
+    return 'M' + ' L'.join(f(x) + ',' + f(y) for x, y in pts) + 'Z'
+
+
+def ellipse(cx, cy, rx, ry):
+    return f"M{f(cx - rx)},{f(cy)}A{f(rx)},{f(ry)} 0 1,0 {f(cx + rx)},{f(cy)}A{f(rx)},{f(ry)} 0 1,0 {f(cx - rx)},{f(cy)}Z"
+
+
+def to_geom(d):
+    """SVG path data -> shapely geometry (union of its subpaths, each a filled polygon)."""
+    polys, pts = [], []
+    for seg in Path(d):
+        if isinstance(seg, Move):
+            if len(pts) > 2:
+                polys.append(Polygon(pts))
+            pts = [(seg.end.x, seg.end.y)]
+        elif isinstance(seg, Close):
+            if len(pts) > 2:
+                polys.append(Polygon(pts))
+            pts = []
+        else:
+            n = 24 if seg.__class__.__name__ in ('Arc', 'QuadraticBezier', 'CubicBezier') else 1
+            for i in range(1, n + 1):
+                p = seg.point(i / n)
+                pts.append((p.x, p.y))
+    if len(pts) > 2:
+        polys.append(Polygon(pts))
+    return unary_union([p.buffer(0) for p in polys])
+
+
+def geom_path(g):
+    """shapely geometry -> path data (exteriors and holes; use with fillType evenOdd)."""
+    out = []
+    geoms = getattr(g, 'geoms', [g])
+    for poly in geoms:
+        for ring in [poly.exterior] + list(poly.interiors):
+            c = list(ring.coords)
+            out.append('M' + ' L'.join(f(x) + ',' + f(y) for x, y in c[:-1]) + 'Z')
+    return ' '.join(out)
+
+
+# ---------- the four logos ----------
+# layers: (path data, color); mono: shapely geometry of the themed silhouette
+
+def logo_bubble():
+    bubble = rrect(30, 30, 78, 70, 14) + ' ' + tail(30, 70)
+    m = mletter(54, 50, 24, 20, 5.5)
+    bg, fg = '#CFBCFF', '#381E72'
+    return dict(bg=bg, layers=[(bubble, fg), (m, bg)],
+                mono=to_geom(bubble).difference(to_geom(m)))
+
+
+def logo_cookie():
+    c = cookie(54, 54, 26, 2.6, 9)
+    m = mletter(54, 55, 22, 19, 5.2)
+    return dict(bg='#4F378A', layers=[(c, '#CFBCFF'), (m, '#381E72')],
+                mono=to_geom(c).difference(to_geom(m)))
+
+
+def logo_dialog():
+    back = rrect(46, 26, 82, 58, 13)
+    front = rrect(26, 42, 66, 76, 14) + ' ' + tail(26, 76)
+    m = mletter(46, 59, 20, 16, 4.6)
+    bg = '#211F26'
+    gap = to_geom(front).buffer(1.6, join_style=1)
+    return dict(bg=bg, layers=[(back, '#FFD8E4'), (geom_path(gap), bg), (front, '#CFBCFF'), (m, '#381E72')],
+                mono=unary_union([to_geom(back).difference(gap), to_geom(front)]).difference(to_geom(m)))
+
+
+def logo_ghost():
+    gx0, gx1, gy0, gy1 = 32, 76, 28, 72
+    step = (gx1 - gx0) / 3
+    wave = ''.join(f"Q{f(gx1 - (i + 0.5) * step)},{f(gy1 + 9)} {f(gx1 - (i + 1) * step)},{f(gy1)}" for i in range(3))
+    ghost = f"M{f(gx0)},{f(gy0 + 22)}A22,22 0 0,1 {f(gx1)},{f(gy0 + 22)}V{f(gy1)}{wave}Z"
+    eyes = ellipse(45, 47, 4.5, 5.5) + ' ' + ellipse(63, 47, 4.5, 5.5)
+    bg = '#6A3DE8'
+    return dict(bg=bg, layers=[(ghost, '#FFFFFF'), (eyes, bg)],
+                mono=to_geom(ghost).difference(to_geom(eyes)))
+
+
+LOGOS = [logo_bubble(), logo_cookie(), logo_dialog(), logo_ghost()]
+
+# ---------- writers ----------
+
+VEC_HEAD = ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<!-- Generated by tools/icons/generate_icons.py, do not edit by hand. -->\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+            '    android:width="{w}dp" android:height="{w}dp"\n'
+            '    android:viewportWidth="{vw}" android:viewportHeight="{vh}">\n')
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as fp:
+        fp.write(text)
+
+
+def vector(paths, w=108, vw=108, vh=108, group=None):
+    s = VEC_HEAD.format(w=w, vw=f(vw), vh=f(vh))
+    if group:
+        s += f'    <group android:translateX="{f(group[0])}" android:translateY="{f(group[1])}">\n'
+    for d, color, rule in paths:
+        s += (f'    <path android:fillColor="{color}" android:fillType="{rule}"\n'
+              f'        android:pathData="{d}"/>\n')
+    if group:
+        s += '    </group>\n'
+    return s + '</vector>\n'
+
+
+def adaptive(n):
+    return ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+            f'    <background android:drawable="@drawable/mgram_icon{n}_background" />\n'
+            f'    <foreground android:drawable="@drawable/mgram_icon{n}_foreground" />\n'
+            f'    <monochrome android:drawable="@drawable/mgram_icon{n}_monochrome" />\n'
+            '</adaptive-icon>\n')
+
+
+def hex_rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def raster(logo, size, round_mask):
+    """Legacy launcher PNG: the visible 72x72 area, rounded square or circle."""
+    S = 8
+    N = size * S
+    scale = N / 72.0
+    img = Image.new('RGB', (N, N), hex_rgb(logo['bg']))
+    draw = ImageDraw.Draw(img)
+
+    def pt(x, y):
+        return ((x - 18) * scale, (y - 18) * scale)
+
+    for d, color in logo['layers']:
+        g = to_geom(d)
+        for poly in getattr(g, 'geoms', [g]):
+            draw.polygon([pt(x, y) for x, y in poly.exterior.coords], fill=hex_rgb(color))
+            for hole in poly.interiors:
+                draw.polygon([pt(x, y) for x, y in hole.coords], fill=hex_rgb(logo['bg']))
+    mask = Image.new('L', (N, N), 0)
+    md = ImageDraw.Draw(mask)
+    if round_mask:
+        md.ellipse([0, 0, N - 1, N - 1], fill=255)
+    else:
+        md.rounded_rectangle([0, 0, N - 1, N - 1], radius=int(N * 0.22), fill=255)
+    out = img.convert('RGBA')
+    out.putalpha(mask)
+    return out.resize((size, size), Image.LANCZOS)
+
+
+DENSITIES = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
+
+
+def main():
+    for i, logo in enumerate(LOGOS, start=1):
+        draw = os.path.join(RES, 'drawable')
+        write(os.path.join(draw, f'mgram_icon{i}_background.xml'),
+              vector([('M0,0H108V108H0Z', logo['bg'], 'nonZero')]))
+        write(os.path.join(draw, f'mgram_icon{i}_foreground.xml'),
+              vector([(d, c, 'nonZero') for d, c in logo['layers']]))
+        write(os.path.join(draw, f'mgram_icon{i}_monochrome.xml'),
+              vector([(geom_path(logo['mono']), '#FFFFFFFF', 'evenOdd')]))
+        names = ['ic_launcher', 'ic_launcher_round'] if i == 1 else [f'mgram_icon{i}_launcher', f'mgram_icon{i}_launcher_round']
+        for name in names:
+            write(os.path.join(RES, 'mipmap-anydpi-v26', name + '.xml'), adaptive(i))
+            for dens, px in DENSITIES.items():
+                p = os.path.join(RES, f'mipmap-{dens}', name + '.png')
+                os.makedirs(os.path.dirname(p), exist_ok=True)
+                raster(logo, px, name.endswith('_round')).save(p)
+
+    # status bar icon: white silhouette of the bubble M, cropped to the glyph
+    mono = LOGOS[0]['mono']
+    x0, y0, x1, y1 = mono.bounds
+    side = max(x1 - x0, y1 - y0) * 1.1
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    write(os.path.join(RES, 'drawable', 'notification.xml'),
+          vector([(geom_path(mono), '#FFFFFFFF', 'evenOdd')], w=24, vw=side, vh=side,
+                 group=(side / 2 - cx, side / 2 - cy)))
+
+
+if __name__ == '__main__':
+    main()

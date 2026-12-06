@@ -107,6 +107,67 @@ public class MGramConfig {
         return false;
     }
 
+    // ---- Backup ----
+
+    /** All MGram settings as JSON (the list of deleted messages stays on the device). */
+    public static String exportJson() throws org.json.JSONException {
+        load();
+        org.json.JSONObject settings = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, ?> e : prefs().getAll().entrySet()) {
+            if (e.getKey().startsWith("deleted_")) {
+                continue;
+            }
+            Object v = e.getValue();
+            if (v instanceof Boolean || v instanceof Integer || v instanceof Long || v instanceof String || v instanceof Float) {
+                settings.put(e.getKey(), v);
+            }
+        }
+        org.json.JSONObject root = new org.json.JSONObject();
+        root.put("app", "MGram");
+        root.put("version", 1);
+        root.put("settings", settings);
+        return root.toString(2);
+    }
+
+    /** @return the number of settings restored */
+    public static int importJson(String json) throws org.json.JSONException {
+        org.json.JSONObject root = new org.json.JSONObject(json);
+        if (!"MGram".equals(root.optString("app"))) {
+            throw new org.json.JSONException("not an MGram settings file");
+        }
+        org.json.JSONObject settings = root.getJSONObject("settings");
+        SharedPreferences.Editor editor = prefs().edit();
+        int count = 0;
+        java.util.Iterator<String> keys = settings.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (key.startsWith("deleted_")) {
+                continue;
+            }
+            Object v = settings.get(key);
+            if (v instanceof Boolean) {
+                editor.putBoolean(key, (Boolean) v);
+            } else if (v instanceof Integer) {
+                editor.putInt(key, (Integer) v);
+            } else if (v instanceof Long) {
+                editor.putLong(key, (Long) v);
+            } else if (v instanceof Double) {
+                editor.putFloat(key, ((Double) v).floatValue());
+            } else if (v instanceof String) {
+                editor.putString(key, (String) v);
+            } else {
+                continue;
+            }
+            count++;
+        }
+        editor.commit();
+        synchronized (MGramConfig.class) {
+            loaded = false;
+        }
+        load();
+        return count;
+    }
+
     // ---- Deleted messages ----
 
     private static final Object deletedLock = new Object();

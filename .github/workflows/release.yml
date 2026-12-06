@@ -5,6 +5,7 @@
 #   MGRAM_API_ID, MGRAM_API_HASH            - from my.telegram.org
 #   MGRAM_KEYSTORE_BASE64                   - the signing keystore, base64
 #   MGRAM_KEYSTORE_PASSWORD, MGRAM_KEY_ALIAS, MGRAM_KEY_PASSWORD
+#   MGRAM_GOOGLE_SERVICES_JSON              - Firebase config for push (optional)
 name: Release
 
 on:
@@ -77,6 +78,21 @@ jobs:
         run: |
           echo "$MGRAM_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mgram.keystore"
           echo "MGRAM_KEYSTORE=$RUNNER_TEMP/mgram.keystore" >> "$GITHUB_ENV"
+
+      - name: Firebase config
+        env:
+          MGRAM_GOOGLE_SERVICES_JSON: ${{ secrets.MGRAM_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$MGRAM_GOOGLE_SERVICES_JSON" ]; then
+            echo "::warning::MGRAM_GOOGLE_SERVICES_JSON is not set: push notifications will not work in this build"
+            exit 0
+          fi
+          echo "$MGRAM_GOOGLE_SERVICES_JSON" > google-services.json
+          python3 -c "import json,sys; d=json.load(open('google-services.json')); pk=[c['client_info']['android_client_info']['package_name'] for c in d['client']]; print('Firebase apps:', pk); sys.exit(0 if 'com.mgram.messenger' in pk else 1)" \
+            || { echo "::error::google-services.json has no app com.mgram.messenger"; exit 1; }
+          cp google-services.json TMessagesProj/google-services.json
+          cp google-services.json TMessagesProj_App/google-services.json
+          rm google-services.json
 
       - name: Build APK
         env:

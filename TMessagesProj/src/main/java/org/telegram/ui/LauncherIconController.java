@@ -34,12 +34,12 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        // MGram: the four MGram logos (tools/icons/generate_icons.py), none needs Premium.
+        // The keys are the activity-alias names kept from Telegram's manifest.
+        DEFAULT("DefaultIcon", R.drawable.mgram_icon1_background, R.drawable.mgram_icon1_foreground, R.string.MGramIconBubble),
+        VINTAGE("VintageIcon", R.drawable.mgram_icon2_background, R.drawable.mgram_icon2_foreground, R.string.MGramIconCookie),
+        AQUA("AquaIcon", R.drawable.mgram_icon3_background, R.drawable.mgram_icon3_foreground, R.string.MGramIconDialog),
+        PREMIUM("PremiumIcon", R.drawable.mgram_icon4_background, R.drawable.mgram_icon4_foreground, R.string.MGramIconGhost);
 
         public final String key;
         public final int background;
