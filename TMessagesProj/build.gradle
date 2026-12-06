@@ -159,6 +159,19 @@ android {
 
         multiDexEnabled true
 
+        // MGram: API keys from my.telegram.org. Never commit them:
+        // set MGRAM_API_ID / MGRAM_API_HASH in local.properties or as environment variables.
+        def mgramApiId = (System.getenv("MGRAM_API_ID") ?: getProps("MGRAM_API_ID") ?: "0").trim()
+        def mgramApiHash = (System.getenv("MGRAM_API_HASH") ?: getProps("MGRAM_API_HASH") ?: "").trim()
+        buildConfigField "int", "MGRAM_API_ID", mgramApiId
+        buildConfigField "String", "MGRAM_API_HASH", "\"" + mgramApiHash + "\""
+
+        // MGram: optional comma-separated ABI list for faster local builds, e.g. MGRAM_ABIS=arm64-v8a
+        def mgramAbis = System.getenv("MGRAM_ABIS") ?: getProps("MGRAM_ABIS")
+        if (mgramAbis) {
+            ndk { abiFilters(*mgramAbis.split(",").collect { it.trim() }) }
+        }
+
         externalNativeBuild {
             cmake {
                 version '3.22.1'

@@ -126,7 +126,16 @@ android {
         }
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                // MGram: MGRAM_ABIS (local.properties or env) narrows the ABIs for faster builds
+                def localProps = new Properties()
+                def localFile = rootProject.file('local.properties')
+                if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+                def mgramAbis = System.getenv("MGRAM_ABIS") ?: localProps["MGRAM_ABIS"]
+                if (mgramAbis) {
+                    abiFilters(*mgramAbis.split(",").collect { it.trim() })
+                } else {
+                    abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                }
             }
             sourceSets.debug {
                 manifest.srcFile '../TMessagesProj/config/debug/AndroidManifest_SDK23.xml'
