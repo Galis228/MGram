@@ -3412,6 +3412,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             if (Math.abs(speed - 1.0f) > 0.001f) {
                 fastPlaybackSpeed = speed;
             }
+            if (MGramConfig.voiceSpeedPerChat && playingMessageObject != null) {
+                MGramConfig.setChatVoiceSpeed(playingMessageObject.currentAccount, playingMessageObject.getDialogId(), speed);
+            }
         }
         if (audioPlayer != null) {
             audioPlayer.setPlaybackSpeed(Math.round(speed * 10f) / 10f);
@@ -3721,6 +3724,14 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 startRaiseToEarSensors(raiseChat);
             }
             return true;
+        }
+        MGramConfig.load();
+        if (MGramConfig.voiceSpeedPerChat && (messageObject.isVoice() || messageObject.isRoundVideo())) {
+            // MGram: the speed remembered for this chat
+            float chatSpeed = MGramConfig.getChatVoiceSpeed(messageObject.currentAccount, messageObject.getDialogId());
+            if (chatSpeed > 0) {
+                currentPlaybackSpeed = chatSpeed;
+            }
         }
         if (!messageObject.isOut() && (messageObject.isContentUnread())) {
             MessagesController.getInstance(messageObject.currentAccount).markMessageContentAsRead(messageObject);

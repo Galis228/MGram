@@ -199,6 +199,8 @@ public class MessagePreviewParams {
     public MessagePreviewParams(boolean secret, boolean noforwards, boolean monoforum) {
         this.isSecret = secret;
         this.noforwards = secret || noforwards;
+        MGramConfig.load();
+        this.hideForwardSendersName = MGramConfig.forwardNoAuthor; // MGram
         this.monoforum = monoforum;
     }
 

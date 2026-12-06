@@ -9475,6 +9475,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 extension = null;
             }
         }
+        // MGram: images sent as files go without location and camera metadata
+        final String mgramCleaned = MGramConfig.stripExifCopy(path);
+        if (mgramCleaned != null) {
+            path = mgramCleaned;
+        }
         final File f = new File(path);
         if (!f.exists() || f.length() == 0) {
             return ERROR_TYPE_UNSUPPORTED;

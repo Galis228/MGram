@@ -176,6 +176,7 @@ import org.telegram.messenger.LanguageDetector;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.LocationController;
+import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.SendMessageChatArguments;
@@ -1250,6 +1251,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_DELETE = 1;
     public final static int OPTION_FORWARD = 2;
     public final static int OPTION_COPY = 3;
+    public final static int OPTION_MGRAM_DETAILS = 3001;
     public final static int OPTION_SAVE_TO_GALLERY = 4;
     public final static int OPTION_APPLY_LOCALIZATION_OR_THEME = 5;
     public final static int OPTION_SHARE = 6;
@@ -1712,6 +1714,8 @@ public class ChatActivity extends BaseFragment implements
     private final static int view_as_topics = 59;
 
     private final static int search = 40;
+    private final static int mgram_first_message = 300;
+    private final static int mgram_read_now = 301;
 
     private final static int topic_close = 60;
     private final static int open_forum = 61;
@@ -4071,6 +4075,11 @@ public class ChatActivity extends BaseFragment implements
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/help", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
                 } else if (id == bot_settings) {
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
+                } else if (id == mgram_first_message) {
+                    // MGram: message ids are per account in private chats and basic groups, so jump by date
+                    jumpToDate(1);
+                } else if (id == mgram_read_now) {
+                    mgramReadNow();
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
                 } else if (id == translate) {
@@ -4480,6 +4489,14 @@ public class ChatActivity extends BaseFragment implements
 
             if (searchItem != null) {
                 headerItem.lazilyAddSubItem(search, R.drawable.msg_search, LocaleController.getString(R.string.Search));
+            }
+            // MGram
+            if (chatMode == 0 && !isTopic && currentEncryptedChat == null) {
+                headerItem.lazilyAddSubItem(mgram_first_message, R.drawable.msg_go_up, LocaleController.getString(R.string.MGramFirstMessage));
+                MGramConfig.load();
+                if (MGramConfig.ghostRead) {
+                    headerItem.lazilyAddSubItem(mgram_read_now, R.drawable.msg_seen, LocaleController.getString(R.string.MGramReadNow));
+                }
             }
             if (ChatObject.isBoostSupported(currentChat) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatInfo) || ChatObject.hasAdminRights(currentChat))) {
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
@@ -32623,6 +32640,13 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_calendar2);
             }
 
+            MGramConfig.load();
+            if (MGramConfig.devMode && message.messageOwner != null) {
+                items.add(LocaleController.getString(R.string.MGramDetails));
+                options.add(OPTION_MGRAM_DETAILS);
+                icons.add(R.drawable.msg_info);
+            }
+
             if (options.isEmpty() && optionsView == null) {
                 return false;
             }
@@ -34953,6 +34977,88 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    /** MGram: send the read receipt for this chat once, even in ghost mode. */
+    private void mgramReadNow() {
+        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
+        int maxId = dialog != null ? dialog.top_message : 0;
+        if (maxId <= 0 && !messages.isEmpty()) {
+            maxId = messages.get(0).getId();
+        }
+        if (maxId <= 0 || DialogObject.isEncryptedDialog(dialog_id)) {
+            return;
+        }
+        TLObject req;
+        if (ChatObject.isChannel(currentChat)) {
+            TLRPC.TL_channels_readHistory r = new TLRPC.TL_channels_readHistory();
+            r.channel = getMessagesController().getInputChannel(-dialog_id);
+            r.max_id = maxId;
+            req = r;
+        } else {
+            TLRPC.TL_messages_readHistory r = new TLRPC.TL_messages_readHistory();
+            r.peer = getMessagesController().getInputPeer(dialog_id);
+            r.max_id = maxId;
+            req = r;
+        }
+        MGramConfig.allowOnce(req);
+        getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (response instanceof TLRPC.TL_messages_affectedMessages) {
+                TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
+                getMessagesController().processNewDifferenceParams(-1, res.pts, -1, res.pts_count);
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() != null) {
+                    android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(error == null ? R.string.MGramReadNowDone : R.string.MGramReadNowFailed), android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    /** MGram developer mode: ids and exact times of a message. */
+    private void mgramShowDetails(MessageObject message) {
+        if (message == null || message.messageOwner == null || getParentActivity() == null) {
+            return;
+        }
+        TLRPC.Message m = message.messageOwner;
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+        StringBuilder sb = new StringBuilder();
+        sb.append("message id: ").append(m.id).append('\n');
+        sb.append("dialog id: ").append(message.getDialogId()).append('\n');
+        sb.append("from id: ").append(message.getFromChatId()).append('\n');
+        sb.append("date: ").append(m.date).append(" (").append(fmt.format(new java.util.Date(m.date * 1000L))).append(")\n");
+        if (m.edit_date != 0) {
+            sb.append("edit date: ").append(m.edit_date).append(" (").append(fmt.format(new java.util.Date(m.edit_date * 1000L))).append(")\n");
+        }
+        if (m.grouped_id != 0) {
+            sb.append("grouped id: ").append(m.grouped_id).append('\n');
+        }
+        if (m.reply_to != null && m.reply_to.reply_to_msg_id != 0) {
+            sb.append("reply to: ").append(m.reply_to.reply_to_msg_id).append('\n');
+        }
+        if (m.fwd_from != null) {
+            sb.append("forwarded from: ").append(m.fwd_from.from_id != null ? DialogObject.getPeerDialogId(m.fwd_from.from_id) : 0)
+                .append(", date ").append(fmt.format(new java.util.Date(m.fwd_from.date * 1000L))).append('\n');
+        }
+        if (m.media != null) {
+            sb.append("media: ").append(m.media.getClass().getSimpleName()).append('\n');
+            TLRPC.Document doc = message.getDocument();
+            if (doc != null) {
+                sb.append("document id: ").append(doc.id).append(", dc ").append(doc.dc_id).append(", ").append(doc.size).append(" bytes, ").append(doc.mime_type).append('\n');
+            }
+        }
+        if (m.views != 0) {
+            sb.append("views: ").append(m.views).append('\n');
+        }
+        sb.append("type: ").append(m.getClass().getSimpleName()).append(", flags: ").append(m.flags).append('\n');
+        sb.append("deleted (MGram): ").append(MGramConfig.isDeleted(message));
+        final String text = sb.toString();
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(LocaleController.getString(R.string.MGramDetails));
+        builder.setMessage(text);
+        builder.setPositiveButton(LocaleController.getString(R.string.Copy), (d, w) -> AndroidUtilities.addToClipboard(text));
+        builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
+        showDialog(builder.create());
+    }
+
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -35018,6 +35124,10 @@ public class ChatActivity extends BaseFragment implements
                 DialogsActivity fragment = new DialogsActivity(args);
                 fragment.setDelegate(this);
                 presentFragment(fragment);
+                break;
+            }
+            case OPTION_MGRAM_DETAILS: {
+                mgramShowDetails(selectedObject);
                 break;
             }
             case OPTION_COPY: {

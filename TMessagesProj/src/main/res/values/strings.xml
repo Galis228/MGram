@@ -12177,4 +12177,24 @@
     <string name="MGramBackupInfo">Only MGram\'s own settings are saved. Messages and the list of deleted messages stay on the device.</string>
     <string name="MGramBackupImported">Settings restored: %1$d</string>
     <string name="MGramBackupFailed">This file is not an MGram settings file</string>
+    <string name="MGramGhostStories">Watch stories secretly</string>
+    <string name="MGramAllowCopy">Copy from protected chats</string>
+    <string name="MGramForwardNoAuthor">Forward without author by default</string>
+    <string name="MGramSilentDefault">Send without sound</string>
+    <string name="MGramVoiceSpeedPerChat">Remember voice speed per chat</string>
+    <string name="MGramMessagesInfo">In protected chats you can copy text and save media; Telegram still refuses to forward them. «Send without sound» applies to everything you send.</string>
+    <string name="MGramMediaHeader">Media</string>
+    <string name="MGramStripExif">Remove photo metadata</string>
+    <string name="MGramPhotoHd">Send photos in HD</string>
+    <string name="MGramAutoplayGifs">Autoplay GIFs</string>
+    <string name="MGramAutoplayVideo">Autoplay videos</string>
+    <string name="MGramAnimatedStickers">Animated stickers</string>
+    <string name="MGramMediaInfo">Photos sent as files go without location, camera model and shooting time.</string>
+    <string name="MGramDevMode">Developer mode</string>
+    <string name="MGramDevModeInfo">Adds «Details» with message ids and exact times to the message menu.</string>
+    <string name="MGramDetails">Details</string>
+    <string name="MGramFirstMessage">First message</string>
+    <string name="MGramReadNow">Mark as read</string>
+    <string name="MGramReadNowDone">Read receipt sent</string>
+    <string name="MGramReadNowFailed">Could not send the read receipt</string>
 </resources>

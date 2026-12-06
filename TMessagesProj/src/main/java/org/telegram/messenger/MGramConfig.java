@@ -29,6 +29,20 @@ public class MGramConfig {
     public static boolean saveDeleted;
     /** Look for new MGram releases on GitHub when the app opens. */
     public static boolean autoUpdate;
+    /** Watch stories without the "viewed" mark (independent of ghostRead). */
+    public static boolean ghostStories;
+    /** Copy and save content of chats that forbid it (forwarding stays blocked by the server). */
+    public static boolean allowCopy;
+    /** "Hide sender's name" is on by default when forwarding. */
+    public static boolean forwardNoAuthor;
+    /** Send all messages without sound. */
+    public static boolean silentDefault;
+    /** Remember the voice message speed for each chat. */
+    public static boolean voiceSpeedPerChat;
+    /** Remove location, camera and other metadata from images sent as files. */
+    public static boolean stripExif;
+    /** Message details (ids, exact time) in the message menu. */
+    public static boolean devMode;
 
     private static boolean loaded;
 
@@ -42,6 +56,13 @@ public class MGramConfig {
         ghostRead = p.getBoolean("ghostRead", false);
         saveDeleted = p.getBoolean("saveDeleted", false);
         autoUpdate = p.getBoolean("autoUpdate", true);
+        ghostStories = p.getBoolean("ghostStories", false);
+        allowCopy = p.getBoolean("allowCopy", false);
+        forwardNoAuthor = p.getBoolean("forwardNoAuthor", false);
+        silentDefault = p.getBoolean("silentDefault", false);
+        voiceSpeedPerChat = p.getBoolean("voiceSpeedPerChat", false);
+        stripExif = p.getBoolean("stripExif", true);
+        devMode = p.getBoolean("devMode", false);
         loaded = true;
     }
 
@@ -69,6 +90,98 @@ public class MGramConfig {
         prefs().edit().putBoolean("saveDeleted", value).apply();
     }
 
+    /** Stores a boolean setting by its key and updates the field. */
+    public static void setBoolean(String key, boolean value) {
+        prefs().edit().putBoolean(key, value).apply();
+        switch (key) {
+            case "ghostStories": ghostStories = value; break;
+            case "allowCopy": allowCopy = value; break;
+            case "forwardNoAuthor": forwardNoAuthor = value; break;
+            case "silentDefault": silentDefault = value; break;
+            case "voiceSpeedPerChat": voiceSpeedPerChat = value; break;
+            case "stripExif": stripExif = value; break;
+            case "devMode": devMode = value; break;
+        }
+    }
+
+    // ---- Voice speed per chat ----
+
+    public static float getChatVoiceSpeed(int account, long dialogId) {
+        return prefs().getFloat("voiceSpeed_" + account + "_" + dialogId, 0f);
+    }
+
+    public static void setChatVoiceSpeed(int account, long dialogId, float speed) {
+        prefs().edit().putFloat("voiceSpeed_" + account + "_" + dialogId, speed).apply();
+    }
+
+    // ---- Requests allowed once despite ghost mode ----
+
+    private static final Set<TLObject> allowedOnce = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    public static void allowOnce(TLObject request) {
+        synchronized (allowedOnce) {
+            allowedOnce.add(request);
+        }
+    }
+
+    // ---- Metadata ----
+
+    private static final String[] EXIF_PRIVATE_TAGS = {
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_LATITUDE, androidx.exifinterface.media.ExifInterface.TAG_GPS_LATITUDE_REF,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_LONGITUDE, androidx.exifinterface.media.ExifInterface.TAG_GPS_LONGITUDE_REF,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_ALTITUDE, androidx.exifinterface.media.ExifInterface.TAG_GPS_ALTITUDE_REF,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_TIMESTAMP, androidx.exifinterface.media.ExifInterface.TAG_GPS_DATESTAMP,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_PROCESSING_METHOD, androidx.exifinterface.media.ExifInterface.TAG_GPS_AREA_INFORMATION,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_SPEED, androidx.exifinterface.media.ExifInterface.TAG_GPS_SPEED_REF,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_IMG_DIRECTION, androidx.exifinterface.media.ExifInterface.TAG_GPS_IMG_DIRECTION_REF,
+        androidx.exifinterface.media.ExifInterface.TAG_GPS_DEST_LATITUDE, androidx.exifinterface.media.ExifInterface.TAG_GPS_DEST_LONGITUDE,
+        androidx.exifinterface.media.ExifInterface.TAG_MAKE, androidx.exifinterface.media.ExifInterface.TAG_MODEL,
+        androidx.exifinterface.media.ExifInterface.TAG_SOFTWARE, androidx.exifinterface.media.ExifInterface.TAG_ARTIST,
+        androidx.exifinterface.media.ExifInterface.TAG_COPYRIGHT, androidx.exifinterface.media.ExifInterface.TAG_CAMERA_OWNER_NAME,
+        androidx.exifinterface.media.ExifInterface.TAG_BODY_SERIAL_NUMBER, androidx.exifinterface.media.ExifInterface.TAG_LENS_SERIAL_NUMBER,
+        androidx.exifinterface.media.ExifInterface.TAG_LENS_MAKE, androidx.exifinterface.media.ExifInterface.TAG_LENS_MODEL,
+        androidx.exifinterface.media.ExifInterface.TAG_IMAGE_UNIQUE_ID, androidx.exifinterface.media.ExifInterface.TAG_USER_COMMENT,
+        androidx.exifinterface.media.ExifInterface.TAG_MAKER_NOTE, androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL,
+        androidx.exifinterface.media.ExifInterface.TAG_DATETIME_DIGITIZED, androidx.exifinterface.media.ExifInterface.TAG_DATETIME,
+        androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME, androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME_ORIGINAL,
+        androidx.exifinterface.media.ExifInterface.TAG_OFFSET_TIME_DIGITIZED, androidx.exifinterface.media.ExifInterface.TAG_IMAGE_DESCRIPTION
+    };
+
+    /**
+     * For an image sent as a file: a copy without private metadata, under the same file name.
+     * @return the copy's path, or null to send the original (not an image, or cleaning failed)
+     */
+    public static String stripExifCopy(String path) {
+        load();
+        if (!stripExif || path == null) {
+            return null;
+        }
+        String lower = path.toLowerCase(java.util.Locale.ROOT);
+        if (!(lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp"))) {
+            return null;
+        }
+        try {
+            java.io.File source = new java.io.File(path);
+            java.io.File dir = new java.io.File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "mgram_clean_" + Utilities.random.nextLong());
+            if (!dir.mkdirs()) {
+                return null;
+            }
+            java.io.File copy = new java.io.File(dir, source.getName());
+            if (!AndroidUtilities.copyFileSafe(source, copy)) {
+                return null;
+            }
+            androidx.exifinterface.media.ExifInterface exif = new androidx.exifinterface.media.ExifInterface(copy.getAbsolutePath());
+            for (String tag : EXIF_PRIVATE_TAGS) {
+                exif.setAttribute(tag, null);
+            }
+            exif.saveAttributes();
+            return copy.getAbsolutePath();
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
     public static void setAutoUpdate(boolean value) {
         autoUpdate = value;
         prefs().edit().putBoolean("autoUpdate", value).apply();
@@ -89,6 +202,28 @@ public class MGramConfig {
      */
     public static boolean shouldBlockRequest(TLObject request) {
         load();
+        synchronized (allowedOnce) {
+            if (!allowedOnce.isEmpty() && allowedOnce.remove(request)) {
+                return false;
+            }
+        }
+        if (silentDefault) {
+            // MGram: "send without sound" for everything sent
+            if (request instanceof TLRPC.TL_messages_sendMessage) {
+                ((TLRPC.TL_messages_sendMessage) request).silent = true;
+            } else if (request instanceof TLRPC.TL_messages_sendMedia) {
+                ((TLRPC.TL_messages_sendMedia) request).silent = true;
+            } else if (request instanceof TLRPC.TL_messages_sendMultiMedia) {
+                ((TLRPC.TL_messages_sendMultiMedia) request).silent = true;
+            } else if (request instanceof TLRPC.TL_messages_forwardMessages) {
+                ((TLRPC.TL_messages_forwardMessages) request).silent = true;
+            } else if (request instanceof TLRPC.TL_messages_sendInlineBotResult) {
+                ((TLRPC.TL_messages_sendInlineBotResult) request).silent = true;
+            }
+        }
+        if (ghostStories && (request instanceof TL_stories.TL_stories_readStories || request instanceof TL_stories.TL_stories_incrementStoryViews)) {
+            return true;
+        }
         if (ghostTyping && (request instanceof TLRPC.TL_messages_setTyping || request instanceof TLRPC.TL_messages_setEncryptedTyping)) {
             return true;
         }

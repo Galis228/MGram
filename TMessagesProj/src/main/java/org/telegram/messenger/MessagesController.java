@@ -4573,7 +4573,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
-        if (chat == null) {
+        if (chat == null || MGramConfig.allowCopy) {
+            // MGram: copying and saving is allowed (the server still refuses forwarding)
             return false;
         }
         if (chat.migrated_to != null) {
@@ -4598,7 +4599,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLRPC.UserFull userFull) {
-        if (userFull == null) {
+        if (userFull == null || MGramConfig.allowCopy) {
             return false;
         }
 

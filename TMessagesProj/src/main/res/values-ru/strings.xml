@@ -305,4 +305,24 @@
     <string name="MGramBackupInfo">Сохраняются только настройки MGram. Сообщения и список удалённых сообщений остаются на устройстве.</string>
     <string name="MGramBackupImported">Восстановлено настроек: %1$d</string>
     <string name="MGramBackupFailed">Это не файл настроек MGram</string>
+    <string name="MGramGhostStories">Скрытый просмотр историй</string>
+    <string name="MGramAllowCopy">Копировать из защищённых чатов</string>
+    <string name="MGramForwardNoAuthor">Пересылать без автора по умолчанию</string>
+    <string name="MGramSilentDefault">Отправлять без звука</string>
+    <string name="MGramVoiceSpeedPerChat">Запоминать скорость голосовых в каждом чате</string>
+    <string name="MGramMessagesInfo">В защищённых чатах можно копировать текст и сохранять медиа; пересылать их Telegram по-прежнему не даст. «Без звука» действует на всё, что вы отправляете.</string>
+    <string name="MGramMediaHeader">Медиа</string>
+    <string name="MGramStripExif">Удалять скрытые данные из фото</string>
+    <string name="MGramPhotoHd">Отправлять фото в HD</string>
+    <string name="MGramAutoplayGifs">Автовоспроизведение GIF</string>
+    <string name="MGramAutoplayVideo">Автовоспроизведение видео</string>
+    <string name="MGramAnimatedStickers">Анимированные стикеры</string>
+    <string name="MGramMediaInfo">Фото, отправленные файлом, уходят без места съёмки, модели телефона и времени съёмки.</string>
+    <string name="MGramDevMode">Режим разработчика</string>
+    <string name="MGramDevModeInfo">Добавляет в меню сообщения пункт «Подробности» с ID и точным временем.</string>
+    <string name="MGramDetails">Подробности</string>
+    <string name="MGramFirstMessage">К первому сообщению</string>
+    <string name="MGramReadNow">Отметить прочитанным</string>
+    <string name="MGramReadNowDone">Отметка о прочтении отправлена</string>
+    <string name="MGramReadNowFailed">Не удалось отправить отметку о прочтении</string>
 </resources>

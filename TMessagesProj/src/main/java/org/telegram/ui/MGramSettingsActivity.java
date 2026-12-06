@@ -25,7 +25,9 @@ import java.util.Locale;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MGramUpdater;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Cells.AppIconsSelectorCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.UItem;
@@ -50,6 +52,46 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_BACKUP_IMPORT = 9;
     private static final int REQUEST_IMPORT = 4401;
 
+    // simple MGramConfig switches: id -> key
+    private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
+            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26;
+    // Telegram's own settings shown here too
+    private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
+
+    private static String switchKey(int id) {
+        switch (id) {
+            case SW_GHOST_STORIES: return "ghostStories";
+            case SW_ALLOW_COPY: return "allowCopy";
+            case SW_FORWARD_NO_AUTHOR: return "forwardNoAuthor";
+            case SW_SILENT: return "silentDefault";
+            case SW_VOICE_SPEED: return "voiceSpeedPerChat";
+            case SW_STRIP_EXIF: return "stripExif";
+            case SW_DEV_MODE: return "devMode";
+        }
+        return null;
+    }
+
+    private static boolean switchValue(int id) {
+        switch (id) {
+            case SW_GHOST_STORIES: return MGramConfig.ghostStories;
+            case SW_ALLOW_COPY: return MGramConfig.allowCopy;
+            case SW_FORWARD_NO_AUTHOR: return MGramConfig.forwardNoAuthor;
+            case SW_SILENT: return MGramConfig.silentDefault;
+            case SW_VOICE_SPEED: return MGramConfig.voiceSpeedPerChat;
+            case SW_STRIP_EXIF: return MGramConfig.stripExif;
+            case SW_DEV_MODE: return MGramConfig.devMode;
+            case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
+            case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
+            case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
+            case TG_ANIMATED_STICKERS: return SharedConfig.loopStickers();
+        }
+        return false;
+    }
+
+    private static UItem sw(int id, String text) {
+        return UItem.asCheck(id, text).setChecked(switchValue(id));
+    }
+
     private AppIconsSelectorCell iconsCell;
 
     @Override
@@ -72,11 +114,24 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(BUTTON_GHOST_ONLINE, getString(R.string.MGramGhostOnline)).setChecked(MGramConfig.ghostOnline));
         items.add(UItem.asCheck(BUTTON_GHOST_TYPING, getString(R.string.MGramGhostTyping)).setChecked(MGramConfig.ghostTyping));
         items.add(UItem.asCheck(BUTTON_GHOST_READ, getString(R.string.MGramGhostRead)).setChecked(MGramConfig.ghostRead));
+        items.add(sw(SW_GHOST_STORIES, getString(R.string.MGramGhostStories)));
         items.add(UItem.asShadow(getString(R.string.MGramGhostInfo)));
 
         items.add(UItem.asHeader(getString(R.string.MGramMessagesHeader)));
         items.add(UItem.asCheck(BUTTON_SAVE_DELETED, getString(R.string.MGramSaveDeleted)).setChecked(MGramConfig.saveDeleted));
-        items.add(UItem.asShadow(getString(R.string.MGramSaveDeletedInfo)));
+        items.add(sw(SW_ALLOW_COPY, getString(R.string.MGramAllowCopy)));
+        items.add(sw(SW_FORWARD_NO_AUTHOR, getString(R.string.MGramForwardNoAuthor)));
+        items.add(sw(SW_SILENT, getString(R.string.MGramSilentDefault)));
+        items.add(sw(SW_VOICE_SPEED, getString(R.string.MGramVoiceSpeedPerChat)));
+        items.add(UItem.asShadow(getString(R.string.MGramMessagesInfo)));
+
+        items.add(UItem.asHeader(getString(R.string.MGramMediaHeader)));
+        items.add(sw(SW_STRIP_EXIF, getString(R.string.MGramStripExif)));
+        items.add(sw(TG_PHOTO_HD, getString(R.string.MGramPhotoHd)));
+        items.add(sw(TG_AUTOPLAY_GIFS, getString(R.string.MGramAutoplayGifs)));
+        items.add(sw(TG_AUTOPLAY_VIDEO, getString(R.string.MGramAutoplayVideo)));
+        items.add(sw(TG_ANIMATED_STICKERS, getString(R.string.MGramAnimatedStickers)));
+        items.add(UItem.asShadow(getString(R.string.MGramMediaInfo)));
 
         items.add(UItem.asHeader(getString(R.string.MGramIconHeader)));
         if (iconsCell == null) {
@@ -96,6 +151,9 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(BUTTON_BACKUP_EXPORT, getString(R.string.MGramBackupExport)));
         items.add(UItem.asButton(BUTTON_BACKUP_IMPORT, getString(R.string.MGramBackupImport)));
         items.add(UItem.asShadow(getString(R.string.MGramBackupInfo)));
+
+        items.add(sw(SW_DEV_MODE, getString(R.string.MGramDevMode)));
+        items.add(UItem.asShadow(getString(R.string.MGramDevModeInfo)));
 
         items.add(UItem.asShadow(getString(R.string.MGramAbout)));
     }
@@ -118,6 +176,28 @@ public class MGramSettingsActivity extends UniversalFragment {
                 startActivityForResult(intent, REQUEST_IMPORT);
             } catch (Exception e) {
                 FileLog.e(e);
+            }
+            return;
+        }
+        final String key = switchKey(item.id);
+        if (key != null || item.id >= TG_PHOTO_HD && item.id <= TG_ANIMATED_STICKERS) {
+            if (key != null) {
+                MGramConfig.setBoolean(key, !switchValue(item.id));
+            } else if (item.id == TG_PHOTO_HD) {
+                SharedConfig.photoHighQualityDefault = !SharedConfig.photoHighQualityDefault;
+                MessagesController.getGlobalMainSettings().edit().putBoolean("photoHighQualityDefault", SharedConfig.photoHighQualityDefault).apply();
+            } else if (item.id == TG_AUTOPLAY_GIFS) {
+                SharedConfig.toggleAutoplayGifs();
+            } else if (item.id == TG_AUTOPLAY_VIDEO) {
+                SharedConfig.toggleAutoplayVideo();
+            } else {
+                SharedConfig.toggleLoopStickers();
+            }
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(switchValue(item.id));
+            }
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
             }
             return;
         }
