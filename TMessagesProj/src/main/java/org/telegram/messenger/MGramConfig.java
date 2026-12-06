@@ -27,6 +27,8 @@ public class MGramConfig {
     public static boolean ghostRead;
     /** Keep messages that others delete, marked as deleted. */
     public static boolean saveDeleted;
+    /** Look for new MGram releases on GitHub when the app opens. */
+    public static boolean autoUpdate;
 
     private static boolean loaded;
 
@@ -39,6 +41,7 @@ public class MGramConfig {
         ghostTyping = p.getBoolean("ghostTyping", false);
         ghostRead = p.getBoolean("ghostRead", false);
         saveDeleted = p.getBoolean("saveDeleted", false);
+        autoUpdate = p.getBoolean("autoUpdate", true);
         loaded = true;
     }
 
@@ -64,6 +67,11 @@ public class MGramConfig {
     public static void setSaveDeleted(boolean value) {
         saveDeleted = value;
         prefs().edit().putBoolean("saveDeleted", value).apply();
+    }
+
+    public static void setAutoUpdate(boolean value) {
+        autoUpdate = value;
+        prefs().edit().putBoolean("autoUpdate", value).apply();
     }
 
     public static boolean isGhostModeFull() {

@@ -1,0 +1,105 @@
+# Builds a signed MGram APK and publishes it as a GitHub release (tag build-N).
+# The in-app updater (MGramUpdater) offers the newest release to installed copies.
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   MGRAM_API_ID, MGRAM_API_HASH            - from my.telegram.org
+#   MGRAM_KEYSTORE_BASE64                   - the signing keystore, base64
+#   MGRAM_KEYSTORE_PASSWORD, MGRAM_KEY_ALIAS, MGRAM_KEY_PASSWORD
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      MGRAM_BUILD_NUMBER: ${{ github.run_number }}
+      MGRAM_ABIS: arm64-v8a
+      NDK_VERSION: 27.2.12479018
+
+    steps:
+      - name: Check secrets
+        env:
+          MGRAM_API_ID: ${{ secrets.MGRAM_API_ID }}
+          MGRAM_API_HASH: ${{ secrets.MGRAM_API_HASH }}
+          MGRAM_KEYSTORE_BASE64: ${{ secrets.MGRAM_KEYSTORE_BASE64 }}
+          MGRAM_KEYSTORE_PASSWORD: ${{ secrets.MGRAM_KEYSTORE_PASSWORD }}
+          MGRAM_KEY_ALIAS: ${{ secrets.MGRAM_KEY_ALIAS }}
+          MGRAM_KEY_PASSWORD: ${{ secrets.MGRAM_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for name in MGRAM_API_ID MGRAM_API_HASH MGRAM_KEYSTORE_BASE64 MGRAM_KEYSTORE_PASSWORD MGRAM_KEY_ALIAS MGRAM_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install NDK and CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Prepare signing key
+        env:
+          MGRAM_KEYSTORE_BASE64: ${{ secrets.MGRAM_KEYSTORE_BASE64 }}
+        run: |
+          echo "$MGRAM_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/mgram.keystore"
+          echo "MGRAM_KEYSTORE=$RUNNER_TEMP/mgram.keystore" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        env:
+          MGRAM_API_ID: ${{ secrets.MGRAM_API_ID }}
+          MGRAM_API_HASH: ${{ secrets.MGRAM_API_HASH }}
+          MGRAM_KEYSTORE_PASSWORD: ${{ secrets.MGRAM_KEYSTORE_PASSWORD }}
+          MGRAM_KEY_ALIAS: ${{ secrets.MGRAM_KEY_ALIAS }}
+          MGRAM_KEY_PASSWORD: ${{ secrets.MGRAM_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx6g :TMessagesProj_App:assembleAfatRelease
+
+      - name: Collect APK
+        id: apk
+        run: |
+          version=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)
+          file="MGram-${version}-build${MGRAM_BUILD_NUMBER}.apk"
+          cp TMessagesProj_App/build/outputs/apk/afat/release/app.apk "$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git log -1 --format='%B' | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: MGram ${{ steps.apk.outputs.version }} (build ${{ github.run_number }})
+          body_path: notes.txt
+          files: ${{ steps.apk.outputs.file }}
+          make_latest: true

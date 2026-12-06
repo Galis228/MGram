@@ -13,4 +13,20 @@
     <string name="MGramSaveDeletedInfo">Сообщения, которые удалил собеседник, остаются в чате с пометкой «удалено». Сохранить можно только те сообщения, которые MGram успел получить до удаления.</string>
     <string name="MGramDeletedMark">удалено</string>
     <string name="MGramAbout">MGram — неофициальный клиент Telegram на основе открытого кода Telegram для Android.</string>
+    <string name="MGramUpdatesHeader">Обновления</string>
+    <string name="MGramAutoUpdate">Проверять обновления автоматически</string>
+    <string name="MGramCheckUpdate">Проверить обновления</string>
+    <string name="MGramBuildNumber">сборка %1$d</string>
+    <string name="MGramLocalBuild">локальная сборка</string>
+    <string name="MGramUpdatesInfo">Новые версии MGram приходят из GitHub Releases репозитория MGram.</string>
+    <string name="MGramUpdateTitle">Обновление MGram</string>
+    <string name="MGramUpdateMessage">Доступна новая версия: %1$s</string>
+    <string name="MGramUpdateInstall">Обновить</string>
+    <string name="MGramUpdateLater">Позже</string>
+    <string name="MGramUpdateSkip">Пропустить</string>
+    <string name="MGramUpdateNone">У вас последняя версия MGram</string>
+    <string name="MGramUpdateCheckFailed">Не удалось проверить обновления</string>
+    <string name="MGramUpdateDownloading">Загрузка обновления…</string>
+    <string name="MGramUpdateDownloadFailed">Не удалось загрузить обновление</string>
+    <string name="MGramUpdateAllowInstall">Разрешите MGram устанавливать приложения и нажмите «Обновить» ещё раз</string>
 </resources>

@@ -44,19 +44,42 @@ android {
         localeFilters += ["zz"]
     }
 
+    // MGram: a private signing key from MGRAM_KEYSTORE* (environment or local.properties).
+    // Without it the public test key of the Telegram sources is used: fine for local tests,
+    // but such builds cannot update an installed MGram.
+    def mgramLocalProps = new Properties()
+    def mgramLocalFile = rootProject.file('local.properties')
+    if (mgramLocalFile.exists()) mgramLocalFile.withInputStream { mgramLocalProps.load(it) }
+    def mgramProp = { String name -> System.getenv(name) ?: mgramLocalProps[name] }
+    def mgramKeystore = mgramProp("MGRAM_KEYSTORE")
+
     signingConfigs {
         debug {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (mgramKeystore) {
+                storeFile file(mgramKeystore)
+                storePassword mgramProp("MGRAM_KEYSTORE_PASSWORD")
+                keyAlias mgramProp("MGRAM_KEY_ALIAS")
+                keyPassword mgramProp("MGRAM_KEY_PASSWORD")
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
 
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            if (mgramKeystore) {
+                storeFile file(mgramKeystore)
+                storePassword mgramProp("MGRAM_KEYSTORE_PASSWORD")
+                keyAlias mgramProp("MGRAM_KEY_ALIAS")
+                keyPassword mgramProp("MGRAM_KEY_PASSWORD")
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
     }
 

@@ -13,4 +13,20 @@
     <string name="MGramSaveDeletedInfo">Messages that others delete stay in the chat with a “deleted” mark. Only messages MGram received before they were deleted can be kept.</string>
     <string name="MGramDeletedMark">deleted</string>
     <string name="MGramAbout">MGram is an unofficial Telegram client based on the open source code of Telegram for Android.</string>
+    <string name="MGramUpdatesHeader">Updates</string>
+    <string name="MGramAutoUpdate">Check for updates automatically</string>
+    <string name="MGramCheckUpdate">Check for updates</string>
+    <string name="MGramBuildNumber">build %1$d</string>
+    <string name="MGramLocalBuild">local build</string>
+    <string name="MGramUpdatesInfo">New MGram versions come from GitHub Releases of the MGram repository.</string>
+    <string name="MGramUpdateTitle">MGram update</string>
+    <string name="MGramUpdateMessage">A new version is available: %1$s</string>
+    <string name="MGramUpdateInstall">Update</string>
+    <string name="MGramUpdateLater">Later</string>
+    <string name="MGramUpdateSkip">Skip</string>
+    <string name="MGramUpdateNone">You have the latest version of MGram</string>
+    <string name="MGramUpdateCheckFailed">Could not check for updates</string>
+    <string name="MGramUpdateDownloading">Downloading update…</string>
+    <string name="MGramUpdateDownloadFailed">Could not download the update</string>
+    <string name="MGramUpdateAllowInstall">Allow MGram to install apps, then tap Update again</string>
 </resources>
