@@ -45,6 +45,8 @@ public class MGramConfig {
     public static boolean devMode;
     /** A system notification about every new login to the account. */
     public static boolean loginAlerts;
+    /** Hide Telegram Premium, Stars, Business and gift items in Settings. */
+    public static boolean hidePremium;
 
     private static boolean loaded;
 
@@ -66,6 +68,7 @@ public class MGramConfig {
         stripExif = p.getBoolean("stripExif", true);
         devMode = p.getBoolean("devMode", false);
         loginAlerts = p.getBoolean("loginAlerts", true);
+        hidePremium = p.getBoolean("hidePremium", false);
         loaded = true;
     }
 
@@ -105,6 +108,7 @@ public class MGramConfig {
             case "stripExif": stripExif = value; break;
             case "devMode": devMode = value; break;
             case "loginAlerts": loginAlerts = value; break;
+            case "hidePremium": hidePremium = value; break;
         }
     }
 

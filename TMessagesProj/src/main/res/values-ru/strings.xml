@@ -344,4 +344,6 @@
     <string name="MGramMaterialYou">Цвета из обоев (Material You)</string>
     <string name="MGramMaterialYouInfo">Акцентный цвет дневной и ночной темы подстраивается под обои телефона. Выключите, чтобы вернуть прежние цвета.</string>
     <string name="MGramMaterialYouUnsupported">Цвета из обоев (Material You) доступны на Android 12 и новее.</string>
+    <string name="MGramHidePremium">Скрыть пункты Premium</string>
+    <string name="MGramHidePremiumInfo">Убирает из настроек Telegram Premium, Stars, Business и «Отправить подарок».</string>
 </resources>

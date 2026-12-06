@@ -91,7 +91,7 @@ public class MGramTheme {
         if (id != 0) {
             accent = theme.themeAccentsMap.get(id);
         }
-        if (accent != null && accent.accentColor == color && theme.currentAccentId == accent.id) {
+        if (accent != null && accent.accentColor == color && theme.currentAccentId == accent.id && prefs().getInt("v_" + key, 0) >= 2) {
             return false;
         }
         if (accent == null) {
@@ -101,12 +101,20 @@ public class MGramTheme {
         }
         accent.accentColor = color;
         accent.accentColor2 = 0;
-        accent.myMessagesAccentColor = 0;
-        accent.myMessagesGradientAccentColor1 = 0;
+        if (dark || theme.isDark()) {
+            // light own bubbles with dark text, as in the MGram Material 3 design
+            Context ctx = ApplicationLoader.applicationContext;
+            accent.myMessagesAccentColor = ctx.getColor(android.R.color.system_accent1_100);
+            accent.myMessagesGradientAccentColor1 = ctx.getColor(android.R.color.system_accent1_200);
+        } else {
+            accent.myMessagesAccentColor = 0;
+            accent.myMessagesGradientAccentColor1 = 0;
+        }
         accent.myMessagesGradientAccentColor2 = 0;
         accent.myMessagesGradientAccentColor3 = 0;
         theme.setCurrentAccentId(accent.id);
         Theme.saveThemeAccents(theme, true, false, false, false);
+        prefs().edit().putInt("v_" + key, 2).apply();
         return true;
     }
 

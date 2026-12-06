@@ -12216,4 +12216,6 @@
     <string name="MGramMaterialYou">Colors from wallpaper (Material You)</string>
     <string name="MGramMaterialYouInfo">The accent color of the day and night themes follows your wallpaper. Turn it off to return to the previous colors.</string>
     <string name="MGramMaterialYouUnsupported">Colors from wallpaper (Material You) need Android 12 or newer.</string>
+    <string name="MGramHidePremium">Hide Premium items</string>
+    <string name="MGramHidePremiumInfo">Hides Telegram Premium, Stars, Business and «Send a Gift» in Settings.</string>
 </resources>
