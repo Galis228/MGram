@@ -1924,6 +1924,25 @@ public class Theme {
     };
 
     public static int DEFALT_THEME_ACCENT_ID = 99;
+
+    /**
+     * MGram: violet accents are the default for the built-in themes on a fresh install.
+     * The ids are the built-in accent ids set in setAccentColorOptions.
+     */
+    private static int mgramDefaultAccentId(ThemeInfo info) {
+        if (info.name != null) {
+            switch (info.name) {
+                case "Blue":        // 0xFF8366CC
+                case "Arctic Blue": // 0xFF8366CC
+                case "Dark Blue":   // 0xFFA281F0
+                case "Night":       // 0xFF936CDA
+                    return 5;
+                case "Day":         // 0xFF9B7BD2
+                    return 6;
+            }
+        }
+        return info.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0;
+    }
     public static int selectedAutoNightType = AUTO_NIGHT_TYPE_NONE;
     public static boolean autoNightScheduleByLocation;
     public static float autoNightBrighnessThreshold = 0.25f;
@@ -3882,7 +3901,7 @@ public class Theme {
             for (ThemeInfo info : themesDict.values()) {
                 if (info.assetName != null && info.accentBaseColor != 0) {
                     String accents = themeConfig.getString("accents_" + info.assetName, null);
-                    info.currentAccentId = themeConfig.getInt("accent_current_" + info.assetName, info.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0);
+                    info.currentAccentId = themeConfig.getInt("accent_current_" + info.assetName, mgramDefaultAccentId(info));
                     ArrayList<ThemeAccent> newAccents = new ArrayList<>();
                     if (!TextUtils.isEmpty(accents)) {
                         try {
