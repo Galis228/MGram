@@ -340,4 +340,8 @@
     <string name="MGramSecurityInfo">Уведомление о каждом новом входе в аккаунт. Откройте его, чтобы подтвердить вход или завершить сеанс.</string>
     <string name="MGramLoginAlertTitle">Новый вход в аккаунт</string>
     <string name="MGramLoginAlertText">%1$s, %2$s. Если это были не вы, откройте MGram и завершите сеанс.</string>
+    <string name="MGramAppearanceHeader">Оформление</string>
+    <string name="MGramMaterialYou">Цвета из обоев (Material You)</string>
+    <string name="MGramMaterialYouInfo">Акцентный цвет дневной и ночной темы подстраивается под обои телефона. Выключите, чтобы вернуть прежние цвета.</string>
+    <string name="MGramMaterialYouUnsupported">Цвета из обоев (Material You) доступны на Android 12 и новее.</string>
 </resources>

@@ -54,7 +54,7 @@ public class MGramSettingsActivity extends UniversalFragment {
 
     // simple MGramConfig switches: id -> key
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
-            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27;
+            SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27, SW_MATERIAL_YOU = 28;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -82,6 +82,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_STRIP_EXIF: return MGramConfig.stripExif;
             case SW_DEV_MODE: return MGramConfig.devMode;
             case SW_LOGIN_ALERTS: return MGramConfig.loginAlerts;
+            case SW_MATERIAL_YOU: return MGramTheme.isMaterialYou();
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -139,6 +140,14 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(sw(TG_ANIMATED_STICKERS, getString(R.string.MGramAnimatedStickers)));
         items.add(UItem.asShadow(getString(R.string.MGramMediaInfo)));
 
+        items.add(UItem.asHeader(getString(R.string.MGramAppearanceHeader)));
+        if (MGramTheme.isSupported()) {
+            items.add(sw(SW_MATERIAL_YOU, getString(R.string.MGramMaterialYou)));
+            items.add(UItem.asShadow(getString(R.string.MGramMaterialYouInfo)));
+        } else {
+            items.add(UItem.asShadow(getString(R.string.MGramMaterialYouUnsupported)));
+        }
+
         items.add(UItem.asHeader(getString(R.string.MGramIconHeader)));
         if (iconsCell == null) {
             iconsCell = new AppIconsSelectorCell(getContext(), this, currentAccount);
@@ -182,6 +191,16 @@ public class MGramSettingsActivity extends UniversalFragment {
                 startActivityForResult(intent, REQUEST_IMPORT);
             } catch (Exception e) {
                 FileLog.e(e);
+            }
+            return;
+        }
+        if (item.id == SW_MATERIAL_YOU) {
+            MGramTheme.setMaterialYou(!MGramTheme.isMaterialYou());
+            if (view instanceof TextCheckCell) {
+                ((TextCheckCell) view).setChecked(MGramTheme.isMaterialYou());
+            }
+            if (getParentLayout() != null) {
+                getParentLayout().rebuildAllFragmentViews(false, false);
             }
             return;
         }

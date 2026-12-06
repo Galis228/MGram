@@ -12212,4 +12212,8 @@
     <string name="MGramSecurityInfo">A notification about every new login to your account. Open it to confirm the login or end the session.</string>
     <string name="MGramLoginAlertTitle">New login to your account</string>
     <string name="MGramLoginAlertText">%1$s, %2$s. If it wasn\'t you, open MGram and end the session.</string>
+    <string name="MGramAppearanceHeader">Appearance</string>
+    <string name="MGramMaterialYou">Colors from wallpaper (Material You)</string>
+    <string name="MGramMaterialYouInfo">The accent color of the day and night themes follows your wallpaper. Turn it off to return to the previous colors.</string>
+    <string name="MGramMaterialYouUnsupported">Colors from wallpaper (Material You) need Android 12 or newer.</string>
 </resources>

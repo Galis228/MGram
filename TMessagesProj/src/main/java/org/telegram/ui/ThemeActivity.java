@@ -439,7 +439,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
 
         private SeekBarView sizeBar;
         private int startRadius = 0;
-        private int endRadius = 17;
+        private int endRadius = 24; // MGram: up to 24 for Material 3 bubbles
 
         private TextPaint textPaint;
 
