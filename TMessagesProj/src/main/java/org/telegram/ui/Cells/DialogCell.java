@@ -2320,6 +2320,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (nameString != null && nameString.length() == 0) {
                     nameString = getString(R.string.HiddenName);
                 }
+                if (nameString != null && currentDialogId != 0 && MGramConfig.isGhostChat(currentAccount, currentDialogId)) {
+                    // MGram: ghost mode is on in this chat
+                    SpannableStringBuilder ghostName = new SpannableStringBuilder(nameString).append("  ");
+                    org.telegram.ui.Components.ColoredImageSpan ghostSpan = new org.telegram.ui.Components.ColoredImageSpan(R.drawable.mini_mgram_ghost);
+                    ghostSpan.setSize(dp(15));
+                    ghostName.setSpan(ghostSpan, ghostName.length() - 1, ghostName.length(), 0);
+                    nameString = ghostName;
+                }
             }
         }
 
@@ -2824,6 +2832,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             FileLog.e(e);
         }
 
+        if (currentDialogId != 0 && org.telegram.messenger.MGramPrivacy.isLocked(currentAccount, currentDialogId)) {
+            // MGram: a locked chat does not show its last message in the list
+            messageString = LocaleController.getString(R.string.MGramLockedPreview);
+            messageNameString = null;
+        }
         try {
             CharSequence messageStringFinal;
             // Removing links and bold spans to get rid of underlining and boldness

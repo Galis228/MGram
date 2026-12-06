@@ -1,3 +1,15 @@
+# 14
+MGram Settings split into sections with icons, illustrations and live examples
+Switches in the chat menu: Ghost in this chat, Screenshot protection, Lock chat, Hide chat
+Ghost icon next to the chat in the list and in the chat header
+Edit history right inside the message menu
+Contact notes shown in the profile
+MGram wordmark in a capsule in the header
+Lock chats with a fingerprint or the screen lock
+Hidden chats: MGram Settings → Security → Hidden chats
+Fake passcode: opens MGram, but hidden and locked chats stay closed
+Quiet hours: silent notifications at set times, pinned chats keep their sound
+Translate button and media auto-download in MGram Settings
 # 13
 Chats: "Jump to date" and "Save all media" in the chat ⋮ menu
 "Ghost in this chat": read receipts and typing are hidden in the chosen chat only

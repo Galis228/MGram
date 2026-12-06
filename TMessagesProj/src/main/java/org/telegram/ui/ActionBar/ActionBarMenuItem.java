@@ -2886,14 +2886,19 @@ public class ActionBarMenuItem extends FrameLayout {
         return lazyMap.get(id);
     }
 
+    /** MGram: runs every time the sub menu is about to show, after its items exist (e.g. to update toggles). */
+    public Runnable mgramBeforeShow;
+
     void layoutLazyItems() {
-        if (lazyList == null) {
-            return;
+        if (lazyList != null) {
+            for (int i = 0; i < lazyList.size(); ++i) {
+                lazyList.get(i).add(this);
+            }
+            lazyList.clear();
         }
-        for (int i = 0; i < lazyList.size(); ++i) {
-            lazyList.get(i).add(this);
+        if (mgramBeforeShow != null) {
+            mgramBeforeShow.run();
         }
-        lazyList.clear();
     }
 
     public static ActionBarMenuSubItem addItem(ViewGroup windowLayout, int icon, CharSequence text, boolean needCheck, Theme.ResourcesProvider resourcesProvider) {

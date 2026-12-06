@@ -4844,7 +4844,7 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private boolean isSilentMessage(MessageObject messageObject) {
-        return messageObject.messageOwner.silent || messageObject.isReactionPush;
+        return messageObject.messageOwner.silent || messageObject.isReactionPush || MGramPrivacy.silenceForQuietHours(messageObject); // MGram: quiet hours
     }
 
     @SuppressLint("NewApi")

@@ -178,6 +178,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.LocationController;
 import org.telegram.messenger.MGramConfig;
 import org.telegram.messenger.MGramEdits;
+import org.telegram.messenger.MGramPrivacy;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.SendMessageChatArguments;
@@ -1722,6 +1723,9 @@ public class ChatActivity extends BaseFragment implements
     private final static int mgram_jump_date = 303;
     private final static int mgram_ghost_chat = 304;
     private final static int mgram_save_all = 305;
+    private final static int mgram_lock_chat = 306;
+    private final static int mgram_hide_chat = 307;
+    private boolean mgramAuthInProgress;
 
     private final static int topic_close = 60;
     private final static int open_forum = 61;
@@ -4093,20 +4097,38 @@ public class ChatActivity extends BaseFragment implements
                 } else if (id == mgram_ghost_chat) {
                     boolean on = !MGramConfig.isGhostChat(currentAccount, dialog_id);
                     MGramConfig.setGhostChat(currentAccount, dialog_id, on);
-                    if (getParentActivity() != null) {
-                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(on ? R.string.MGramGhostThisChatOn : R.string.MGramGhostThisChatOff), android.widget.Toast.LENGTH_SHORT).show();
-                    }
+                    mgramUpdateMenuToggles();
+                    updateTitleIcons();
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                 } else if (id == mgram_save_all) {
                     mgramSaveAllMedia();
+                } else if (id == mgram_lock_chat) {
+                    boolean lock = !MGramPrivacy.isLocked(currentAccount, dialog_id);
+                    if (lock && !MGramPrivacy.canAuthenticate(getParentActivity())) {
+                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(R.string.MGramLockUnavailable), android.widget.Toast.LENGTH_LONG).show();
+                    } else {
+                        MGramPrivacy.setLocked(currentAccount, dialog_id, lock);
+                        if (lock) {
+                            MGramPrivacy.markUnlocked(currentAccount, dialog_id); // already inside: no prompt right now
+                        }
+                        mgramUpdateMenuToggles();
+                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                    }
+                } else if (id == mgram_hide_chat) {
+                    boolean hide = !MGramPrivacy.isHidden(currentAccount, dialog_id);
+                    MGramPrivacy.setHidden(currentAccount, dialog_id, hide);
+                    mgramUpdateMenuToggles();
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                    if (hide && getParentActivity() != null) {
+                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(R.string.MGramHideChatDone), android.widget.Toast.LENGTH_LONG).show();
+                    }
                 } else if (id == mgram_screenshots) {
                     boolean protect = !MGramConfig.isScreenshotProtected(currentAccount, dialog_id);
                     MGramConfig.setScreenshotProtected(currentAccount, dialog_id, protect);
                     if (flagSecure != null) {
                         flagSecure.invalidate();
                     }
-                    if (getParentActivity() != null) {
-                        android.widget.Toast.makeText(getParentActivity(), LocaleController.getString(protect ? R.string.MGramScreenshotProtectionOn : R.string.MGramScreenshotProtectionOff), android.widget.Toast.LENGTH_SHORT).show();
-                    }
+                    mgramUpdateMenuToggles();
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
                 } else if (id == translate) {
@@ -4522,10 +4544,14 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(mgram_first_message, R.drawable.msg_go_up, LocaleController.getString(R.string.MGramFirstMessage));
                 headerItem.lazilyAddSubItem(mgram_jump_date, R.drawable.msg_calendar2, LocaleController.getString(R.string.MGramJumpToDate));
                 headerItem.lazilyAddSubItem(mgram_save_all, R.drawable.msg_gallery, LocaleController.getString(R.string.MGramSaveAllMedia));
-                headerItem.lazilyAddSubItem(mgram_screenshots, R.drawable.msg_secret, LocaleController.getString(R.string.MGramScreenshotProtection));
+                // MGram toggles: a check mark shows the state, the menu stays open on tap
+                headerItem.lazilyAddSubItem(mgram_screenshots, R.drawable.msg_secret, null, LocaleController.getString(R.string.MGramScreenshotProtection), false, false);
                 if (!(MGramConfig.ghostTyping && MGramConfig.ghostRead)) {
-                    headerItem.lazilyAddSubItem(mgram_ghost_chat, R.drawable.msg_customize, LocaleController.getString(R.string.MGramGhostThisChat));
+                    headerItem.lazilyAddSubItem(mgram_ghost_chat, R.drawable.msg_mgram_ghost, null, LocaleController.getString(R.string.MGramGhostThisChat), false, false);
                 }
+                headerItem.lazilyAddSubItem(mgram_lock_chat, R.drawable.msg_permissions, null, LocaleController.getString(R.string.MGramLockChat), false, false);
+                headerItem.lazilyAddSubItem(mgram_hide_chat, R.drawable.msg_archive_hide, null, LocaleController.getString(R.string.MGramHideChat), false, false);
+                headerItem.mgramBeforeShow = this::mgramUpdateMenuToggles;
                 MGramConfig.load();
                 if (MGramConfig.ghostRead) {
                     headerItem.lazilyAddSubItem(mgram_read_now, R.drawable.msg_seen, LocaleController.getString(R.string.MGramReadNow));
@@ -20931,6 +20957,16 @@ public class ChatActivity extends BaseFragment implements
         } else if (currentUser != null && !UserObject.isUserSelf(currentUser)) {
             leftIcon = avatarContainer.getBotVerificationDrawable(DialogObject.getBotVerificationIcon(currentUser), false);
         }
+        if (MGramConfig.isGhostChat(currentAccount, dialog_id)) {
+            // MGram: ghost mode is on in this chat
+            Drawable ghost = getContext().getResources().getDrawable(R.drawable.mini_mgram_ghost).mutate();
+            ghost.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayText), PorterDuff.Mode.SRC_IN));
+            if (leftIcon == null) {
+                leftIcon = ghost;
+            } else if (rightIcon == null) {
+                rightIcon = ghost;
+            }
+        }
         avatarContainer.setTitleIcons(leftIcon, rightIcon);
         if (!forceToggleMuted && muteItem != null) {
             if (isMuted) {
@@ -31359,6 +31395,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        mgramCheckLock();
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -32748,7 +32785,7 @@ public class ChatActivity extends BaseFragment implements
             final boolean isReactionsAvailableFinal = !suggestEdit && isReactionsAvailable;
 
             int flags = 0;
-            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo) {
+            if (isReactionsViewAvailable || showMessageSeen || showSponsorInfo || options.contains(OPTION_MGRAM_EDITS)) {
                 flags |= ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK;
             }
 
@@ -33558,6 +33595,16 @@ public class ChatActivity extends BaseFragment implements
                                 cell.setSubtextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText6));
                             }
                         }
+                    }
+                    if (option == OPTION_MGRAM_EDITS && selectedObject != null) {
+                        // MGram: the previous versions open as a sub menu right inside this menu
+                        final View history = mgramCreateEditHistoryView(selectedObject, popupLayout);
+                        final int historyIndex = popupLayout.addViewToSwipeBack(history);
+                        cell.setRightIcon(R.drawable.msg_arrowright);
+                        scrimPopupWindowItems[a] = cell;
+                        popupLayout.addView(cell);
+                        cell.setOnClickListener(v1 -> popupLayout.getSwipeBack().openForeground(historyIndex));
+                        continue;
                     }
                     scrimPopupWindowItems[a] = cell;
                     if (option == OPTION_REMOVE_ADS) {
@@ -35016,6 +35063,88 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    /** MGram: check marks of the toggles in the chat menu. */
+    private void mgramUpdateMenuToggles() {
+        if (headerItem == null) {
+            return;
+        }
+        View v;
+        try {
+            v = headerItem.getSubItem(mgram_screenshots);
+        } catch (Exception e) {
+            return;
+        }
+        mgramSetSwitch(v, MGramConfig.isScreenshotProtected(currentAccount, dialog_id));
+        mgramSetSwitch(headerItem.getSubItem(mgram_ghost_chat), MGramConfig.isGhostChat(currentAccount, dialog_id));
+        mgramSetSwitch(headerItem.getSubItem(mgram_lock_chat), MGramPrivacy.isLocked(currentAccount, dialog_id));
+        mgramSetSwitch(headerItem.getSubItem(mgram_hide_chat), MGramPrivacy.isHidden(currentAccount, dialog_id));
+    }
+
+    /** MGram: a locked chat opens only after a fingerprint or the screen lock. */
+    private void mgramCheckLock() {
+        if (!MGramPrivacy.isLocked(currentAccount, dialog_id) || MGramPrivacy.isUnlockedNow(currentAccount, dialog_id) || mgramAuthInProgress) {
+            if (fragmentView != null && !mgramAuthInProgress && fragmentView.getVisibility() != View.VISIBLE) {
+                fragmentView.setVisibility(View.VISIBLE);
+            }
+            return;
+        }
+        mgramAuthInProgress = true;
+        if (fragmentView != null) {
+            fragmentView.setVisibility(View.INVISIBLE);
+        }
+        Activity activity = getParentActivity();
+        if (!(activity instanceof androidx.fragment.app.FragmentActivity)) {
+            mgramAuthInProgress = false;
+            finishFragment();
+            return;
+        }
+        MGramPrivacy.authenticate((androidx.fragment.app.FragmentActivity) activity, LocaleController.getString(R.string.MGramUnlockChat), () -> {
+            mgramAuthInProgress = false;
+            MGramPrivacy.markUnlocked(currentAccount, dialog_id);
+            if (fragmentView != null) {
+                fragmentView.setVisibility(View.VISIBLE);
+            }
+        }, () -> {
+            mgramAuthInProgress = false;
+            finishFragment();
+        });
+    }
+
+    /** A switch on the right of a menu item (added once). */
+    private void mgramSetSwitch(View item, boolean checked) {
+        if (!(item instanceof android.widget.FrameLayout)) {
+            return;
+        }
+        android.widget.FrameLayout cell = (android.widget.FrameLayout) item;
+        org.telegram.ui.Components.Switch sw = null;
+        for (int i = 0; i < cell.getChildCount(); i++) {
+            if (cell.getChildAt(i) instanceof org.telegram.ui.Components.Switch) {
+                sw = (org.telegram.ui.Components.Switch) cell.getChildAt(i);
+            }
+        }
+        boolean animated = sw != null;
+        if (sw == null) {
+            sw = new org.telegram.ui.Components.Switch(cell.getContext(), getResourceProvider());
+            sw.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
+            sw.setClickable(false);
+            sw.setFocusable(false);
+            cell.addView(sw, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 14, 0, 14, 0));
+            for (int i = 0; i < cell.getChildCount(); i++) {
+                View child = cell.getChildAt(i);
+                if (child instanceof android.widget.TextView && child.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+                    android.widget.FrameLayout.LayoutParams lp = (android.widget.FrameLayout.LayoutParams) child.getLayoutParams();
+                    if (LocaleController.isRTL) {
+                        lp.leftMargin += AndroidUtilities.dp(60);
+                    } else {
+                        lp.rightMargin += AndroidUtilities.dp(60);
+                    }
+                    child.setLayoutParams(lp);
+                }
+            }
+        }
+        sw.setChecked(checked, animated);
+    }
+
     /** MGram: send the read receipt for this chat once, even in ghost mode. */
     private void mgramReadNow() {
         TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
@@ -35070,6 +35199,61 @@ public class ChatActivity extends BaseFragment implements
         builder.setMessage(sb.toString());
         builder.setPositiveButton(LocaleController.getString(R.string.Close), null);
         showDialog(builder.create());
+    }
+
+    /** MGram: the sub menu with previous versions of an edited message. */
+    private View mgramCreateEditHistoryView(MessageObject message, ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout) {
+        LinearLayout linearLayout = new LinearLayout(getParentActivity());
+        linearLayout.setOrientation(LinearLayout.VERTICAL);
+        ActionBarMenuSubItem backCell = new ActionBarMenuSubItem(getParentActivity(), true, false, themeDelegate);
+        backCell.setItemHeight(44);
+        backCell.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
+        backCell.getTextView().setPadding(LocaleController.isRTL ? 0 : AndroidUtilities.dp(40), 0, LocaleController.isRTL ? AndroidUtilities.dp(40) : 0, 0);
+        backCell.setOnClickListener(v1 -> popupLayout.getSwipeBack().closeForeground());
+        linearLayout.addView(backCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        linearLayout.addView(new ActionBarPopupWindow.GapView(getParentActivity(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+
+        LinearLayout list = new LinearLayout(getParentActivity());
+        list.setOrientation(LinearLayout.VERTICAL);
+        java.util.ArrayList<MGramEdits.Version> versions = MGramEdits.getHistory(currentAccount, message.getDialogId(), message.getId());
+        for (int i = 0; i <= versions.size(); i++) {
+            final boolean now = i == versions.size();
+            final String text = now ? (message.messageOwner.message == null ? "" : message.messageOwner.message) : versions.get(i).text;
+            final String label = now ? LocaleController.getString(R.string.MGramEditHistoryNow).replace(":", "")
+                    : LocaleController.formatDateChat(versions.get(i).date) + ", " + LocaleController.getInstance().getFormatterDay().format(versions.get(i).date * 1000L);
+            LinearLayout item = new LinearLayout(getParentActivity());
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(8));
+            ThemeBind.selectorBackground(item, Theme.createRadSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector), 0, 0), null, ThemeBind.of(Theme.key_dialogButtonSelector), getResourceProvider());
+            TextView labelView = new TextView(getParentActivity());
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            ThemeBind.textColor(labelView, now ? Theme.key_windowBackgroundWhiteBlueText : Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
+            labelView.setText(label);
+            item.addView(labelView);
+            TextView textView = new TextView(getParentActivity());
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            ThemeBind.textColor(textView, Theme.key_actionBarDefaultSubmenuItem, getResourceProvider());
+            textView.setMaxWidth(AndroidUtilities.dp(260));
+            textView.setMaxLines(8);
+            textView.setEllipsize(TextUtils.TruncateAt.END);
+            textView.setText(TextUtils.isEmpty(text) ? "—" : text);
+            item.addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+            item.setOnClickListener(v -> {
+                if (AndroidUtilities.addToClipboard(text)) {
+                    BulletinFactory.of(Bulletin.BulletinWindow.make(getParentActivity()), themeDelegate).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                }
+            });
+            list.addView(item, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(getParentActivity()) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(Math.min(MeasureSpec.getSize(heightMeasureSpec) > 0 ? MeasureSpec.getSize(heightMeasureSpec) : AndroidUtilities.dp(360), AndroidUtilities.dp(360)), MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.addView(list);
+        linearLayout.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return linearLayout;
     }
 
     /** MGram: save the latest photos and videos of this chat to the gallery. */

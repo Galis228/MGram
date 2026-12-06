@@ -674,6 +674,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int infoEndRowEmpty;
     private int phoneRow;
     private int noteRow;
+    private int mgramNoteRow; // MGram: the private note, kept on this device
     private int locationRow;
     private int userInfoRow;
     private int channelInfoRow;
@@ -4643,6 +4644,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             } else if (position == noteRow) {
                 editNotes(view, position);
+            } else if (position == mgramNoteRow) {
+                mgramEditText(false);
             } else {
                 processOnClickOrPress(position, view, x, y);
             }
@@ -10948,6 +10951,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoEndRowEmpty = -1;
         phoneRow = -1;
         noteRow = -1;
+        mgramNoteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
         channelInfoRow = -1;
@@ -11160,6 +11164,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (userInfo.note != null) {
                         noteRow = rowCount++;
+                    }
+                    if (!TextUtils.isEmpty(MGramConfig.getNote(userId))) {
+                        mgramNoteRow = rowCount++;
                     }
                 }
                 if (actionsView == null && userId != getUserConfig().getClientUserId()) {
@@ -11720,6 +11727,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateProfileData(false);
             } else {
                 MGramConfig.setNote(userId, value);
+                updateRowsIds();
+                if (listAdapter != null) {
+                    listAdapter.notifyDataSetChanged();
+                }
             }
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
@@ -12521,7 +12532,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 // MGram: own name and a private note, stored only on this device
                 if (!UserObject.isDeleted(user)) {
-                    otherItem.addSubItem(mgram_custom_name, R.drawable.msg_edit, LocaleController.getString(R.string.MGramCustomName));
+                    otherItem.addSubItem(mgram_custom_name, R.drawable.msg_contacts_name, LocaleController.getString(R.string.MGramCustomName));
                     otherItem.addSubItem(mgram_note, R.drawable.msg_info, LocaleController.getString(R.string.MGramNote));
                     if (!isBot && !user.self) {
                         otherItem.addSubItem(mgram_watch_online, R.drawable.msg_online, LocaleController.getString(R.string.MGramWatchOnline));
@@ -13810,6 +13821,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             getString(R.string.ProfileNotesInfo),
                             false
                         );
+                    } else if (position == mgramNoteRow) {
+                        detailCell.setTextAndValue(
+                            MGramConfig.getNote(userId),
+                            getString(R.string.MGramNote),
+                            getString(R.string.MGramNoteProfileInfo),
+                            false
+                        );
                     } else if (position == usernameRow) {
                         String username = null;
                         CharSequence text;
@@ -14642,7 +14660,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
-            } else if (position == noteRow) {
+            } else if (position == noteRow || position == mgramNoteRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE_2;
             } else if (position == userInfoRow || position == channelInfoRow || position == bioRow) {
                 return VIEW_TYPE_ABOUT_LINK;

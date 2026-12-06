@@ -1111,7 +1111,12 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            final boolean mgramRealPasscode = SharedConfig.checkPasscode(password);
+            if (mgramRealPasscode) {
+                org.telegram.messenger.MGramPrivacy.decoyMode = false;
+            }
+            // MGram: the fake passcode also unlocks, but hidden and locked chats stay closed
+            if (!mgramRealPasscode && !org.telegram.messenger.MGramPrivacy.checkFakePasscode(password)) {
                 SharedConfig.increaseBadPasscodeTries();
                 if (SharedConfig.passcodeRetryInMs > 0) {
                     checkRetryTextView();
