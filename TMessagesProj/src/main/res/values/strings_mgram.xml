@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MGramSettings">MGram Settings</string>
+    <string name="MGramSettingsInfo">Ghost mode, deleted messages</string>
+    <string name="MGramGhostHeader">Ghost mode</string>
+    <string name="MGramGhostAll">Full ghost mode</string>
+    <string name="MGramGhostOnline">Hide online status</string>
+    <string name="MGramGhostTyping">Hide typing status</string>
+    <string name="MGramGhostRead">Don\'t send read receipts</string>
+    <string name="MGramGhostInfo">Others won\'t see you online or typing, and won\'t get read receipts for their messages, voice messages and stories. Chats you read may show as unread again after a restart.</string>
+    <string name="MGramMessagesHeader">Messages</string>
+    <string name="MGramSaveDeleted">Keep deleted messages</string>
+    <string name="MGramSaveDeletedInfo">Messages that others delete stay in the chat with a “deleted” mark. Only messages MGram received before they were deleted can be kept.</string>
+    <string name="MGramDeletedMark">deleted</string>
+    <string name="MGramAbout">MGram is an unofficial Telegram client based on the open source code of Telegram for Android.</string>
+</resources>

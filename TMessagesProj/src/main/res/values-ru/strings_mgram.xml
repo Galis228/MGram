@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MGramSettings">Настройки MGram</string>
+    <string name="MGramSettingsInfo">Режим «призрак», удалённые сообщения</string>
+    <string name="MGramGhostHeader">Режим «призрак»</string>
+    <string name="MGramGhostAll">Полный режим «призрак»</string>
+    <string name="MGramGhostOnline">Скрывать статус «в сети»</string>
+    <string name="MGramGhostTyping">Скрывать «печатает…»</string>
+    <string name="MGramGhostRead">Не отправлять отметки о прочтении</string>
+    <string name="MGramGhostInfo">Собеседники не увидят, что вы в сети или печатаете, и не получат отметки о прочтении сообщений, голосовых и историй. Прочитанные чаты после перезапуска могут снова показаться непрочитанными.</string>
+    <string name="MGramMessagesHeader">Сообщения</string>
+    <string name="MGramSaveDeleted">Сохранять удалённые сообщения</string>
+    <string name="MGramSaveDeletedInfo">Сообщения, которые удалил собеседник, остаются в чате с пометкой «удалено». Сохранить можно только те сообщения, которые MGram успел получить до удаления.</string>
+    <string name="MGramDeletedMark">удалено</string>
+    <string name="MGramAbout">MGram — неофициальный клиент Telegram на основе открытого кода Telegram для Android.</string>
+</resources>

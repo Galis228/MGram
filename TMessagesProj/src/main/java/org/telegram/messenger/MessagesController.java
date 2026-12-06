@@ -8584,8 +8584,10 @@ public class MessagesController extends BaseController implements NotificationCe
         checkDeletingTask(false);
         checkReadTasks();
 
+        MGramConfig.load();
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            // MGram ghost mode: never send "online", only "offline"
+            if (!ignoreSetOnline && !MGramConfig.ghostOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -16974,6 +16976,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
             } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                 TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
+                if (MGramConfig.saveDeleted) {
+                    // MGram: keep the messages, only remember that they were deleted
+                    MGramConfig.markDeleted(currentAccount, 0, update.messages);
+                    continue;
+                }
                 if (deletedMessages == null) {
                     deletedMessages = new LongSparseArray<>();
                 }
@@ -17503,6 +17510,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 TL_update.TL_updateDeleteChannelMessages update = (TL_update.TL_updateDeleteChannelMessages) baseUpdate;
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d(baseUpdate + " channelId = " + update.channel_id);
+                }
+                if (MGramConfig.saveDeleted) {
+                    // MGram: keep the messages, only remember that they were deleted
+                    MGramConfig.markDeleted(currentAccount, -update.channel_id, update.messages);
+                    continue;
                 }
                 if (deletedMessages == null) {
                     deletedMessages = new LongSparseArray<>();

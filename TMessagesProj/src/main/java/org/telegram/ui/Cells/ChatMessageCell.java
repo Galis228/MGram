@@ -15665,6 +15665,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      * before a cell lays it out (RichWidgetBlock#estimateSafeArea).
      */
     public static String timeString(MessageObject current, MessageObject message, boolean edited, int editDate) {
+        final String time = timeStringInternal(current, message, edited, editDate);
+        // MGram: a message the sender deleted is kept and marked
+        if (!TextUtils.isEmpty(time) && org.telegram.messenger.MGramConfig.isDeleted(current)) {
+            return getString(R.string.MGramDeletedMark) + " " + time;
+        }
+        return time;
+    }
+
+    private static String timeStringInternal(MessageObject current, MessageObject message, boolean edited, int editDate) {
         if (current.notime || current.isSponsored() || current.isQuickReply() || current.isWelcomeMessage()) {
             return "";
         } else if (current.scheduled && current.messageOwner.date == 0x7FFFFFFE) {
