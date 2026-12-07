@@ -10041,6 +10041,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 videoEditedInfo.volume = 0f;
             }
         }
+        org.telegram.messenger.MGramLog.log("editor: entry=" + System.identityHashCode(mgramCurrentEntry()) + " music=" + (mgramMusic != null) + " speed=" + mgramSpeed
+                + " muted=" + muteVideo + " sounds=" + videoEditedInfo.mixedSoundInfos.size() + " volume=" + videoEditedInfo.volume);
         if (mgramSpeed != 1f) {
             videoEditedInfo.mgramSpeed = mgramSpeed;
             videoEditedInfo.estimatedDuration = Math.max(1, (long) (videoEditedInfo.estimatedDuration / mgramSpeed));
@@ -21801,6 +21803,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (actionBar == null) {
             return;
         }
+        mgramSyncSpeedItem(); // MGram: the speed and music buttons as soon as the video is known
         if (compressionsCount == 0) {
             actionBarContainer.setSubtitle(null);
             return;

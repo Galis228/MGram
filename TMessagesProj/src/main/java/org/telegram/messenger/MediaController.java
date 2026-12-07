@@ -6989,6 +6989,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 resultWidth != originalWidth || resultHeight != originalHeight || rotationValue != 0 || info.roundVideo || startTime != -1 || !info.mixedSoundInfos.isEmpty();
 
 
+        MGramLog.log("convert: needCompress=" + needCompress + " sounds=" + info.mixedSoundInfos.size() + " volume=" + info.volume + " speed=" + info.mgramSpeed + " bitrate=" + bitrate + " muted=" + info.muted);
         SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("videoconvert", Activity.MODE_PRIVATE);
 
         long time = System.currentTimeMillis();

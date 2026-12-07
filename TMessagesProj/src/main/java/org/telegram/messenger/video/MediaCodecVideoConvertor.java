@@ -372,6 +372,7 @@ public class MediaCodecVideoConvertor {
 
                 int videoIndex = MediaController.findTrack(extractor, false);
                 int audioIndex = bitrate != -1 && !muted && volume > 0 ? MediaController.findTrack(extractor, true) : -1;
+                org.telegram.messenger.MGramLog.log("converter: needCompress=" + needCompress + " audioIndex=" + audioIndex + " sounds=" + convertVideoParams.soundInfos.size() + " volume=" + volume + " speed=" + convertVideoParams.speed);
                 boolean needConvertVideo = false;
                 if (videoIndex >= 0 && !extractor.getTrackFormat(videoIndex).getString(MediaFormat.KEY_MIME).equals(MediaController.VIDEO_MIME_TYPE)) {
                     needConvertVideo = true;
@@ -1014,8 +1015,10 @@ public class MediaCodecVideoConvertor {
             GeneralAudioInput secondAudio;
             try {
                 secondAudio = new GeneralAudioInput(soundInfo.audioFile);
+                org.telegram.messenger.MGramLog.log("converter: music opened " + new java.io.File(soundInfo.audioFile).getName());
             } catch (Exception e) {
                 FileLog.e(e);
+                org.telegram.messenger.MGramLog.log("converter: music failed " + e);
                 continue;
             }
             secondAudio.setVolume(soundInfo.volume);

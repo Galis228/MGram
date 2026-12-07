@@ -12410,4 +12410,6 @@
     <string name="MGramSaveDeletedMedia">Keep media of deleted messages (download at once)</string>
     <string name="MGramDarkThemeTurnOff">On — turn off</string>
     <string name="MGramCameraLicense">Built-in camera license (GrapheneOS Camera, MIT)</string>
+    <string name="MGramVideoLog">Send the video log to Saved Messages</string>
+    <string name="MGramVideoLogEmpty">The log is empty — send a video with music or speed first</string>
 </resources>

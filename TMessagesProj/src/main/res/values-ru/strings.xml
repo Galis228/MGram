@@ -539,4 +539,6 @@
     <string name="MGramSaveDeletedMedia">Сохранять медиа удалённых (скачивать сразу)</string>
     <string name="MGramDarkThemeTurnOff">Включена — выключить</string>
     <string name="MGramCameraLicense">Лицензия встроенной камеры (GrapheneOS Camera, MIT)</string>
+    <string name="MGramVideoLog">Отправить журнал видео в Избранное</string>
+    <string name="MGramVideoLogEmpty">Журнал пуст — сначала отправьте видео с музыкой или скоростью</string>
 </resources>

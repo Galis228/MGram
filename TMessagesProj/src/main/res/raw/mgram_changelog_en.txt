@@ -1,3 +1,10 @@
+# 21
+The built-in camera opens at once, without the Photo / Video dialog: the mode is chosen in the camera, the photo or video goes to the chat at once
+The built-in camera grows out of the camera tile, like Telegram's camera
+Fixed: a photo from the built-in camera did not reach the chat
+The speed and music buttons in the video editor are shown at once
+MGram Dark is a switch now
+A video log to find errors: MGram Settings → For developers
 # 20
 Built-in GrapheneOS Camera: MGram Settings → Media → Camera in chats → Built-in (Android 10+) — photos, videos, the phone's modes, a QR scanner
 Fixed: the video speed and music are now kept when sending

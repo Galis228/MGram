@@ -85,6 +85,10 @@ enum class CameraMode(val extensionMode: Int, val uiName: Int) {
 }
 
 @SuppressLint("UnsafeOptInUsageError")
+/** MGram: extras of the camera started from a chat. */
+const val MGRAM_RETURN = "mgram_return"
+const val MGRAM_IS_VIDEO = "mgram_is_video"
+
 class CamConfig(private val mActivity: MainActivity) {
 
     enum class GridType {
@@ -720,6 +724,16 @@ class CamConfig(private val mActivity: MainActivity) {
     }
 
     fun updateLastCapturedItem(item: CapturedItem) {
+        // MGram: started from a chat, the photo or video just taken goes back to it at once
+        if (mActivity.intent?.getBooleanExtra(MGRAM_RETURN, false) == true) {
+            val data = android.content.Intent()
+            data.setDataAndType(item.uri, if (item.type == ITEM_TYPE_VIDEO) "video/*" else "image/*")
+            data.putExtra(MGRAM_IS_VIDEO, item.type == ITEM_TYPE_VIDEO)
+            data.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            mActivity.setResult(android.app.Activity.RESULT_OK, data)
+            mActivity.finish()
+            return
+        }
         commonPref.edit {
             saveLastCapturedItem(item, this)
         }

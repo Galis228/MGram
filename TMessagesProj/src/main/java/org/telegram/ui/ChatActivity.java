@@ -1714,6 +1714,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int attach_video = 2;
     public final static int ChatAttachAlertPhotoLayout_MGRAM_CAMERA = 1001;
     public final static int ChatAttachAlertPhotoLayout_MGRAM_CAMERA_VIDEO = 1002;
+    private final static int MGRAM_CAMERA_RESULT = 1003;
 
 
     private final static int view_as_topics = 59;
@@ -14707,27 +14708,37 @@ public class ChatActivity extends BaseFragment implements
                 getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 19);
                 return;
             }
+            if (Build.VERSION.SDK_INT >= 29) {
+                Intent intent = new Intent();
+                intent.setClassName(getParentActivity(), "app.grapheneos.camera.ui.activities.MainActivity");
+                intent.putExtra("mgram_return", true);
+                android.os.Bundle options = null;
+                View tile = org.telegram.messenger.MGramEditor.cameraRevealView != null ? org.telegram.messenger.MGramEditor.cameraRevealView.get() : null;
+                org.telegram.messenger.MGramEditor.cameraRevealView = null;
+                if (tile != null && tile.isAttachedToWindow() && tile.getWidth() > 0) {
+                    options = android.app.ActivityOptions.makeClipRevealAnimation(tile, 0, 0, tile.getWidth(), tile.getHeight()).toBundle();
+                }
+                try {
+                    getParentActivity().startActivityForResult(intent, MGRAM_CAMERA_RESULT, options);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+                return;
+            }
             File file = video ? AndroidUtilities.generateVideoPath() : AndroidUtilities.generatePicturePath();
             if (file == null) {
                 return;
             }
             currentPicturePath = file.getAbsolutePath();
             Intent intent;
-            if (Build.VERSION.SDK_INT >= 29) {
-                intent = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE);
-                intent.setClassName(getParentActivity(), video ? "app.grapheneos.camera.ui.activities.VideoCaptureActivity" : "app.grapheneos.camera.ui.activities.CaptureActivity");
-                intent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file));
-                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } else {
-                if (video) {
-                    processSelectedAttach(attach_video);
-                    return;
-                }
-                intent = new Intent(getParentActivity(), MGramCameraActivity.class);
-                intent.putExtra(MGramCameraActivity.EXTRA_OUTPUT, file.getAbsolutePath());
+            if (video) {
+                processSelectedAttach(attach_video);
+                return;
             }
+            intent = new Intent(getParentActivity(), MGramCameraActivity.class);
+            intent.putExtra(MGramCameraActivity.EXTRA_OUTPUT, file.getAbsolutePath());
             try {
-                startActivityForResult(intent, video ? 2 : 0);
+                startActivityForResult(intent, 0);
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -21729,6 +21740,47 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (resultCode == Activity.RESULT_OK) {
+            if (requestCode == MGRAM_CAMERA_RESULT) {
+                // MGram: a photo or video from the built-in camera: copied here, then handled like a system camera's
+                if (data == null || data.getData() == null) {
+                    return;
+                }
+                final Uri uri = data.getData();
+                final boolean isVideo = data.getBooleanExtra("mgram_is_video", false);
+                final android.content.Context context = getParentActivity();
+                Utilities.globalQueue.postRunnable(() -> {
+                    File file = isVideo ? AndroidUtilities.generateVideoPath() : AndroidUtilities.generatePicturePath();
+                    boolean ok = false;
+                    if (file != null) {
+                        try (java.io.InputStream in = context.getContentResolver().openInputStream(uri);
+                             java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
+                            byte[] buf = new byte[64 * 1024];
+                            int n;
+                            while (in != null && (n = in.read(buf)) > 0) {
+                                out.write(buf, 0, n);
+                            }
+                            ok = in != null;
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
+                        try {
+                            context.getContentResolver().delete(uri, null, null); // the camera's copy in the gallery
+                        } catch (Exception ignore) {
+                        }
+                    }
+                    final boolean done = ok;
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!done || getParentActivity() == null) {
+                            return;
+                        }
+                        createChatAttachView();
+                        if (chatAttachAlert != null) {
+                            chatAttachAlert.getPhotoLayout().onActivityResultFragment(isVideo ? 2 : 0, null, file.getAbsolutePath());
+                        }
+                    });
+                });
+                return;
+            }
             if (requestCode == 0 || requestCode == 2) {
                 createChatAttachView();
                 if (chatAttachAlert != null) {

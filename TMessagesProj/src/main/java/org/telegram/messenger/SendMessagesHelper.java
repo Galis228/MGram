@@ -3164,6 +3164,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             params.put("ve", ve);
                             if (videoEditedInfo.mgramExtra() != null) {
                                 params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                            MGramLog.log("send: mve=" + videoEditedInfo.mgramExtra());
                             }
                         }
                         newMsg.attachPath = path;
@@ -3212,6 +3213,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         params.put("ve", ve);
                         if (videoEditedInfo.mgramExtra() != null) {
                             params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                            MGramLog.log("send: mve=" + videoEditedInfo.mgramExtra());
                         }
                     }
                     newMsg.attachPath = path;
@@ -4901,6 +4903,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         params.put("ve", ve);
                         if (videoEditedInfo.mgramExtra() != null) {
                             params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                            MGramLog.log("send: mve=" + videoEditedInfo.mgramExtra());
                         }
                     }
                     if (encryptedChat != null && document.dc_id > 0 && !MessageObject.isStickerDocument(document) && !MessageObject.isAnimatedStickerDocument(document, true) && !MessageObject.isGifDocument(document)) {

@@ -600,6 +600,9 @@ public class MGramEditor {
 
     public static final int CAMERA_STANDARD = 0, CAMERA_SYSTEM = 1, CAMERA_ENHANCED = 2;
 
+    /** The camera tile the built-in camera opens from (for the reveal animation). */
+    public static java.lang.ref.WeakReference<android.view.View> cameraRevealView;
+
     public static int getCameraMode() {
         return ApplicationLoader.applicationContext.getSharedPreferences("mgram_config", Context.MODE_PRIVATE).getInt("cameraMode", CAMERA_STANDARD);
     }

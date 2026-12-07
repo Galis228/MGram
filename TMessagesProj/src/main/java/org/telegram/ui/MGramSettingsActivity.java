@@ -100,6 +100,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_MGRAM_DARK = 56;
     private static final int BUTTON_SPEECH = 57;
     private static final int BUTTON_CAMERA_LICENSE = 58;
+    private static final int BUTTON_VIDEO_LOG = 59;
     private static final int BUTTON_LUT_IMPORT = 55;
     private static final int LUT_ITEM = 20000;
     private static final int REQUEST_LUT = 4402;
@@ -452,7 +453,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         }
         Theme.ThemeInfo mgramDark = Theme.getTheme("MGram Dark");
         boolean darkOn = mgramDark != null && Theme.getActiveTheme() == mgramDark;
-        items.add(UItem.asButton(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme), getString(darkOn ? R.string.MGramDarkThemeTurnOff : R.string.MGramDarkThemeApply)));
+        items.add(UItem.asCheck(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme)).setChecked(darkOn));
         items.add(UItem.asShadow(getString(R.string.MGramDarkThemeInfo)));
         items.add(sw(SW_FAVORITES, getString(R.string.MGramFavoritesRow)));
         items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
@@ -503,6 +504,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     private void fillDev(ArrayList<UItem> items) {
         items.add(UItem.asCustom(header(R.drawable.settings_features, IconBackgroundColors.GRAY.top, IconBackgroundColors.GRAY.bottom, getString(R.string.MGramDevModeInfo))));
         items.add(sw(SW_DEV_MODE, getString(R.string.MGramDevMode)));
+        items.add(UItem.asButton(BUTTON_VIDEO_LOG, getString(R.string.MGramVideoLog)));
         items.add(UItem.asShadow(null));
     }
 
@@ -856,6 +858,21 @@ public class MGramSettingsActivity extends UniversalFragment {
             case BUTTON_CAMERA:
                 pickCamera();
                 return;
+            case BUTTON_VIDEO_LOG: {
+                String log = org.telegram.messenger.MGramLog.read();
+                if (log.isEmpty()) {
+                    Toast.makeText(getParentActivity(), getString(R.string.MGramVideoLogEmpty), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (log.length() > 3900) {
+                    log = log.substring(log.length() - 3900);
+                }
+                long self = getUserConfig().getClientUserId();
+                getSendMessagesHelper().sendMessage(org.telegram.messenger.SendMessagesHelper.SendMessageParams.of("MGram video log\n" + log, self));
+                org.telegram.messenger.MGramLog.clear();
+                Toast.makeText(getParentActivity(), getString(R.string.MGramCrashSent), Toast.LENGTH_SHORT).show();
+                return;
+            }
             case BUTTON_CAMERA_LICENSE: {
                 String text;
                 try (java.io.InputStream in = getParentActivity().getAssets().open("licenses/grapheneos_camera.txt")) {
