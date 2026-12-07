@@ -1,3 +1,5 @@
+# 22
+Fixed: music and video speed now apply on every send, even when the same video was sent before
 # 21
 The built-in camera opens at once, without the Photo / Video dialog: the mode is chosen in the camera, the photo or video goes to the chat at once
 The built-in camera grows out of the camera tile, like Telegram's camera

@@ -11315,7 +11315,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             originalPath += temp.length() + "_" + temp.lastModified();
                             if (videoEditedInfo != null) {
                                 muted = videoEditedInfo.muted;
-                                originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : "");
+                                originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : ""); if (videoEditedInfo.mgramExtra() != null) originalPath += "_mg" + Utilities.MD5(videoEditedInfo.mgramExtra()); // MGram: music, speed and volume make it another video
                                 if (videoEditedInfo.resultWidth != videoEditedInfo.originalWidth) {
                                     originalPath += "_" + videoEditedInfo.resultWidth;
                                 }
@@ -12156,7 +12156,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 originalPath += temp.length() + "_" + temp.lastModified();
                 if (videoEditedInfo != null) {
                     if (!isRound) {
-                        originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : "");
+                        originalPath += videoEditedInfo.estimatedDuration + "_" + videoEditedInfo.startTime + "_" + videoEditedInfo.endTime + (videoEditedInfo.muted ? "_m" : ""); if (videoEditedInfo.mgramExtra() != null) originalPath += "_mg" + Utilities.MD5(videoEditedInfo.mgramExtra()); // MGram: music, speed and volume make it another video
                         if (videoEditedInfo.resultWidth != videoEditedInfo.originalWidth) {
                             originalPath += "_" + videoEditedInfo.resultWidth;
                         }
