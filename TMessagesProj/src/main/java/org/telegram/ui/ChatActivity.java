@@ -1713,6 +1713,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int attach_gallery = 1;
     private final static int attach_video = 2;
     public final static int ChatAttachAlertPhotoLayout_MGRAM_CAMERA = 1001;
+    public final static int ChatAttachAlertPhotoLayout_MGRAM_CAMERA_VIDEO = 1002;
 
 
     private final static int view_as_topics = 59;
@@ -14699,20 +14700,37 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void processSelectedAttach(int which) {
-        if (which == ChatAttachAlertPhotoLayout_MGRAM_CAMERA) {
-            // MGram: the camera with the phone's extensions; the picture comes back like a system camera's
+        if (which == ChatAttachAlertPhotoLayout_MGRAM_CAMERA || which == ChatAttachAlertPhotoLayout_MGRAM_CAMERA_VIDEO) {
+            // MGram: the built-in camera (GrapheneOS Camera on Android 10+); the result comes back like a system camera's
+            final boolean video = which == ChatAttachAlertPhotoLayout_MGRAM_CAMERA_VIDEO;
             if (Build.VERSION.SDK_INT >= 23 && getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 19);
                 return;
             }
-            File image = AndroidUtilities.generatePicturePath();
-            if (image == null) {
+            File file = video ? AndroidUtilities.generateVideoPath() : AndroidUtilities.generatePicturePath();
+            if (file == null) {
                 return;
             }
-            currentPicturePath = image.getAbsolutePath();
-            Intent intent = new Intent(getParentActivity(), MGramCameraActivity.class);
-            intent.putExtra(MGramCameraActivity.EXTRA_OUTPUT, image.getAbsolutePath());
-            startActivityForResult(intent, 0);
+            currentPicturePath = file.getAbsolutePath();
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= 29) {
+                intent = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE);
+                intent.setClassName(getParentActivity(), video ? "app.grapheneos.camera.ui.activities.VideoCaptureActivity" : "app.grapheneos.camera.ui.activities.CaptureActivity");
+                intent.putExtra(MediaStore.EXTRA_OUTPUT, FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file));
+                intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } else {
+                if (video) {
+                    processSelectedAttach(attach_video);
+                    return;
+                }
+                intent = new Intent(getParentActivity(), MGramCameraActivity.class);
+                intent.putExtra(MGramCameraActivity.EXTRA_OUTPUT, file.getAbsolutePath());
+            }
+            try {
+                startActivityForResult(intent, video ? 2 : 0);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
             return;
         }
         if (which == attach_photo) {

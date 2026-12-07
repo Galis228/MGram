@@ -12362,8 +12362,8 @@
     <string name="MGramCamera">Camera in chats</string>
     <string name="MGramCameraStandard">Standard</string>
     <string name="MGramCameraPhone">Phone camera</string>
-    <string name="MGramCameraEnhanced">Built-in with enhancements</string>
-    <string name="MGramCameraInfo">Phone camera opens the default camera app (for example Google Camera) with all its processing. Built-in with enhancements takes photos with the phone\'s modes — night, HDR, portrait, retouch — when the phone supports them. Round videos always use the built-in camera.</string>
+    <string name="MGramCameraEnhanced">Built-in (GrapheneOS Camera)</string>
+    <string name="MGramCameraInfo">Phone camera opens the default camera app (for example Google Camera) with all its processing. Built-in is GrapheneOS Camera inside MGram (Android 10+): photos and videos, the phone\'s modes (night, HDR, portrait), a QR scanner. Round videos always use Telegram\'s camera.</string>
     <string name="MGramCameraTakePhoto">Photo</string>
     <string name="MGramCameraTakeVideo">Video</string>
     <string name="MGramCameraModeNormal">Normal</string>
@@ -12408,4 +12408,6 @@
     <string name="MGramJoiningVideos">Joining videos…</string>
     <string name="MGramJoinFailed">Could not join the videos (%1$s)</string>
     <string name="MGramSaveDeletedMedia">Keep media of deleted messages (download at once)</string>
+    <string name="MGramDarkThemeTurnOff">On — turn off</string>
+    <string name="MGramCameraLicense">Built-in camera license (GrapheneOS Camera, MIT)</string>
 </resources>

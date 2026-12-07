@@ -3162,6 +3162,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         if (videoEditedInfo != null) {
                             String ve = videoEditedInfo.getString();
                             params.put("ve", ve);
+                            if (videoEditedInfo.mgramExtra() != null) {
+                                params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                            }
                         }
                         newMsg.attachPath = path;
                         PollAttachedMediaPack.setAttachPath(newMsg, path, pollAddingIndex);
@@ -3207,6 +3210,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     if (videoEditedInfo != null) {
                         String ve = videoEditedInfo.getString();
                         params.put("ve", ve);
+                        if (videoEditedInfo.mgramExtra() != null) {
+                            params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                        }
                     }
                     newMsg.attachPath = path;
                     if (cover instanceof ImageLoader.PhotoSizeFromPhoto) {
@@ -4893,6 +4899,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             params = new HashMap<>();
                         }
                         params.put("ve", ve);
+                        if (videoEditedInfo.mgramExtra() != null) {
+                            params.put("mve", videoEditedInfo.mgramExtra()); // MGram: speed and music
+                        }
                     }
                     if (encryptedChat != null && document.dc_id > 0 && !MessageObject.isStickerDocument(document) && !MessageObject.isAnimatedStickerDocument(document, true) && !MessageObject.isGifDocument(document)) {
                         newMsg.attachPath = FileLoader.getInstance(currentAccount).getPathToAttach(document).toString();

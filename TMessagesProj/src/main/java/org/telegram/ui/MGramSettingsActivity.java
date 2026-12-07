@@ -99,6 +99,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_CAMERA = 54;
     private static final int BUTTON_MGRAM_DARK = 56;
     private static final int BUTTON_SPEECH = 57;
+    private static final int BUTTON_CAMERA_LICENSE = 58;
     private static final int BUTTON_LUT_IMPORT = 55;
     private static final int LUT_ITEM = 20000;
     private static final int REQUEST_LUT = 4402;
@@ -411,6 +412,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
         items.add(UItem.asHeader(getString(R.string.MGramCameraHeader)));
         items.add(UItem.asButton(BUTTON_CAMERA, getString(R.string.MGramCamera), cameraModeName(MGramEditor.getCameraMode())));
+        items.add(UItem.asButton(BUTTON_CAMERA_LICENSE, getString(R.string.MGramCameraLicense)));
         items.add(UItem.asShadow(getString(R.string.MGramCameraInfo)));
         items.add(UItem.asHeader(getString(R.string.MGramLutHeader)));
         lutNames.clear();
@@ -450,7 +452,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         }
         Theme.ThemeInfo mgramDark = Theme.getTheme("MGram Dark");
         boolean darkOn = mgramDark != null && Theme.getActiveTheme() == mgramDark;
-        items.add(UItem.asButton(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme), getString(darkOn ? R.string.MGramTileOn : R.string.MGramDarkThemeApply)));
+        items.add(UItem.asButton(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme), getString(darkOn ? R.string.MGramDarkThemeTurnOff : R.string.MGramDarkThemeApply)));
         items.add(UItem.asShadow(getString(R.string.MGramDarkThemeInfo)));
         items.add(sw(SW_FAVORITES, getString(R.string.MGramFavoritesRow)));
         items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
@@ -698,6 +700,47 @@ public class MGramSettingsActivity extends UniversalFragment {
         showDialog(builder.create());
     }
 
+    /** MGram Dark on: the previous day and night themes are remembered; off: they come back. */
+    private void toggleMGramDark() {
+        Theme.ThemeInfo dark = Theme.getTheme("MGram Dark");
+        if (dark == null) {
+            return;
+        }
+        android.content.SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("mgram_config", android.content.Context.MODE_PRIVATE);
+        Theme.ThemeInfo target;
+        if (Theme.getActiveTheme() != dark) {
+            Theme.ThemeInfo active = Theme.getActiveTheme();
+            Theme.ThemeInfo night = Theme.getCurrentNightTheme();
+            prefs.edit()
+                    .putString("darkPrevTheme", active != null ? active.getKey() : null)
+                    .putString("darkPrevNight", night != null && night != dark ? night.getKey() : null)
+                    .apply();
+            Theme.setCurrentNightTheme(dark);
+            target = dark;
+        } else {
+            Theme.ThemeInfo prevNight = Theme.getTheme(prefs.getString("darkPrevNight", "Night"));
+            if (prevNight == null || prevNight == dark) {
+                prevNight = Theme.getTheme("Night");
+            }
+            if (prevNight != null) {
+                Theme.setCurrentNightTheme(prevNight);
+            }
+            Theme.ThemeInfo prev = Theme.getTheme(prefs.getString("darkPrevTheme", "Blue"));
+            if (prev == null || prev == dark) {
+                prev = prevNight != null ? prevNight : Theme.getTheme("Blue");
+            }
+            target = prev;
+        }
+        if (target != null) {
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, target, false, null, -1);
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        }, 300);
+    }
+
     private void restartApp() {
         Activity activity = getParentActivity();
         if (activity == null) {
@@ -813,20 +856,29 @@ public class MGramSettingsActivity extends UniversalFragment {
             case BUTTON_CAMERA:
                 pickCamera();
                 return;
+            case BUTTON_CAMERA_LICENSE: {
+                String text;
+                try (java.io.InputStream in = getParentActivity().getAssets().open("licenses/grapheneos_camera.txt")) {
+                    java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[4096];
+                    int n;
+                    while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                    text = buf.toString("UTF-8");
+                } catch (Exception e) {
+                    text = "GrapheneOS Camera — MIT License";
+                }
+                AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+                builder.setTitle("GrapheneOS Camera");
+                builder.setMessage(text);
+                builder.setPositiveButton(getString(R.string.OK), null);
+                showDialog(builder.create());
+                return;
+            }
             case BUTTON_SPEECH:
                 presentFragment(new org.telegram.ui.Dictation.SpeechSettingsActivity());
                 return;
             case BUTTON_MGRAM_DARK: {
-                Theme.ThemeInfo theme = Theme.getTheme("MGram Dark");
-                if (theme != null) {
-                    Theme.setCurrentNightTheme(theme);
-                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, theme, false, null, -1);
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (listView != null && listView.adapter != null) {
-                            listView.adapter.update(true);
-                        }
-                    }, 300);
-                }
+                toggleMGramDark();
                 return;
             }
             case BUTTON_LUT_IMPORT: {

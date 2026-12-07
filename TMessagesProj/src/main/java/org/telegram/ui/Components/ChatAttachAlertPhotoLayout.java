@@ -1606,10 +1606,22 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     private void openCameraByClick() {
         // MGram: the camera chosen in MGram Settings > Media
         final int mgramCamera = org.telegram.messenger.MGramEditor.getCameraMode();
-        if (mgramCamera != org.telegram.messenger.MGramEditor.CAMERA_STANDARD && parentAlert.delegate != null) {
+        if (mgramCamera != org.telegram.messenger.MGramEditor.CAMERA_STANDARD && parentAlert.delegate != null
+                && !(mgramCamera == org.telegram.messenger.MGramEditor.CAMERA_ENHANCED && Build.VERSION.SDK_INT < 24)) {
             final boolean inChat = parentAlert.baseFragment instanceof org.telegram.ui.ChatActivity;
             if (mgramCamera == org.telegram.messenger.MGramEditor.CAMERA_ENHANCED && inChat) {
-                parentAlert.delegate.didPressedButton(org.telegram.ui.ChatActivity.ChatAttachAlertPhotoLayout_MGRAM_CAMERA, false, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
+                if (Build.VERSION.SDK_INT < 29) {
+                    parentAlert.delegate.didPressedButton(org.telegram.ui.ChatActivity.ChatAttachAlertPhotoLayout_MGRAM_CAMERA, false, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
+                    return;
+                }
+                org.telegram.ui.ActionBar.AlertDialog.Builder builder = new org.telegram.ui.ActionBar.AlertDialog.Builder(getContext(), resourcesProvider);
+                builder.setTitle(LocaleController.getString(R.string.MGramCameraEnhanced));
+                builder.setItems(new CharSequence[]{LocaleController.getString(R.string.MGramCameraTakePhoto), LocaleController.getString(R.string.MGramCameraTakeVideo)}, (d, which) -> {
+                    if (parentAlert.delegate != null) {
+                        parentAlert.delegate.didPressedButton(which == 0 ? org.telegram.ui.ChatActivity.ChatAttachAlertPhotoLayout_MGRAM_CAMERA : org.telegram.ui.ChatActivity.ChatAttachAlertPhotoLayout_MGRAM_CAMERA_VIDEO, false, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
+                    }
+                });
+                builder.show();
                 return;
             }
             if (mgramCamera == org.telegram.messenger.MGramEditor.CAMERA_SYSTEM) {

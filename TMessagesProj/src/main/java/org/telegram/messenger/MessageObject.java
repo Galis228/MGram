@@ -4626,6 +4626,7 @@ public class MessageObject {
                 } else {
                     videoEditedInfo.roundVideo = isRoundVideo();
                     videoEditedInfo.notReadyYet = notReadyYet;
+                    videoEditedInfo.mgramParseExtra(messageOwner.params.get("mve")); // MGram: speed and music
                 }
             }
             if (messageOwner.send_state == MESSAGE_SEND_STATE_EDITING && (param = messageOwner.params.get("prevMedia")) != null) {

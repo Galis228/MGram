@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MGram: GrapheneOS Camera (MIT, see LICENSE) as a library. Only MGram starts these screens, by class name:
+  no launcher, camera or capture intent filters are exported, so the system does not list MGram as a camera app.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+
+    <application>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.CaptureActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
+            android:screenOrientation="nosensor"
+            android:theme="@style/Theme.Camera"
+            android:exported="false"
+            tools:ignore="DiscouragedApi"/>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.VideoCaptureActivity"
+            android:label="@string/video_capture_label"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
+            android:screenOrientation="nosensor"
+            android:theme="@style/Theme.Camera"
+            android:exported="false"
+            tools:ignore="DiscouragedApi"/>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.MainActivity"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
+            android:screenOrientation="nosensor"
+            android:theme="@style/Theme.Camera"
+            android:exported="false"
+            tools:ignore="DiscouragedApi"/>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.VideoPlayer"
+            android:theme="@style/Theme.Viewer"
+            android:excludeFromRecents="true"
+            android:exported="false"/>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.InAppGallery"
+            android:theme="@style/Theme.Viewer"
+            android:excludeFromRecents="true"
+            android:exported="false"/>
+
+        <activity
+            android:name="app.grapheneos.camera.ui.activities.MoreSettings"
+            android:theme="@style/Theme.App"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="false"/>
+
+    </application>
+
+</manifest>

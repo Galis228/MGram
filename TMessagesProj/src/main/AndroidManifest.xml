@@ -82,7 +82,7 @@
     <uses-permission android:name="com.android.vending.BILLING"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="replace" />
 
-    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject"/>
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject, app.grapheneos.camera, androidx.camera.camera2.pipe, androidx.camera.camera2.pipe.integration, androidx.camera.common, androidx.camera.core, androidx.camera.camera2, androidx.camera.lifecycle, androidx.camera.video, androidx.camera.view, androidx.camera.extensions, androidx.camera.featurecombinationquery"/>
 
     <queries>
         <package android:name="com.google.android.apps.maps"/>

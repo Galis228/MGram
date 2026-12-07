@@ -87,7 +87,7 @@ public class MGramVideoMerger {
                     .setEffects(new Effects(Collections.<AudioProcessor>emptyList(), video))
                     .build());
         }
-        Composition composition = new Composition.Builder(new EditedMediaItemSequence.Builder(items).build())
+        Composition composition = new Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                 .experimentalSetForceAudioTrack(true)
                 .build();
         transformer = new Transformer.Builder(ApplicationLoader.applicationContext)

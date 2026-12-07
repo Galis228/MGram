@@ -491,8 +491,8 @@
     <string name="MGramCamera">Камера в чатах</string>
     <string name="MGramCameraStandard">Стандартная</string>
     <string name="MGramCameraPhone">Камера телефона</string>
-    <string name="MGramCameraEnhanced">Встроенная с улучшениями</string>
-    <string name="MGramCameraInfo">«Камера телефона» открывает приложение камеры по умолчанию (например, Google Камеру) со всей его обработкой. «Встроенная с улучшениями» снимает фото с режимами телефона — ночь, HDR, портрет, ретушь, — если телефон их поддерживает. Кружки всегда снимаются встроенной камерой.</string>
+    <string name="MGramCameraEnhanced">Встроенная (GrapheneOS Camera)</string>
+    <string name="MGramCameraInfo">«Камера телефона» открывает приложение камеры по умолчанию (например, Google Камеру) со всей его обработкой. «Встроенная с улучшениями» — камера GrapheneOS Camera внутри MGram (Android 10+): фото и видео, режимы телефона (ночь, HDR, портрет), сканер QR. Кружки всегда снимаются камерой Telegram.</string>
     <string name="MGramCameraTakePhoto">Фото</string>
     <string name="MGramCameraTakeVideo">Видео</string>
     <string name="MGramCameraModeNormal">Обычный</string>
@@ -537,4 +537,6 @@
     <string name="MGramJoiningVideos">Склеиваю видео…</string>
     <string name="MGramJoinFailed">Не удалось склеить видео (%1$s)</string>
     <string name="MGramSaveDeletedMedia">Сохранять медиа удалённых (скачивать сразу)</string>
+    <string name="MGramDarkThemeTurnOff">Включена — выключить</string>
+    <string name="MGramCameraLicense">Лицензия встроенной камеры (GrapheneOS Camera, MIT)</string>
 </resources>

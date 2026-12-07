@@ -1,0 +1,46 @@
+// MGram: GrapheneOS Camera (https://github.com/GrapheneOS/Camera, MIT License, see LICENSE) built as a library.
+// The upstream revision is in UPSTREAM_COMMIT. MGram's changes: the Application class became a helper
+// object (App.get), conflicting resources got a gos_ prefix, the manifest exports nothing.
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace 'app.grapheneos.camera'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 29
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+
+    buildFeatures {
+        viewBinding true
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    implementation 'androidx.core:core-ktx:1.16.0'
+    def camerax = '1.7.0'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-video:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    implementation "androidx.camera:camera-extensions:$camerax"
+    implementation 'com.google.zxing:core:3.5.3'
+}

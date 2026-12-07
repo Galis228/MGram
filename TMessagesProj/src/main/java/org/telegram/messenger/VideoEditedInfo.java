@@ -576,6 +576,59 @@ public class VideoEditedInfo {
         return String.format(Locale.US, "-1_%d_%d_%d_%d_%d_%d_%d_%d_%d_%d_%d_-%s_%s", startTime, endTime, rotationValue, originalWidth, originalHeight, bitrate, resultWidth, resultHeight, originalDuration, framerate, videoOffset, filters, originalPath);
     }
 
+    /** MGram: the speed, the volume and the background music, kept beside Telegram's own "ve" string ("mve"). */
+    public String mgramExtra() {
+        if (mgramSpeed == 1f && mixedSoundInfos.isEmpty() && volume == 1f) {
+            return null;
+        }
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("speed", (double) mgramSpeed);
+            o.put("volume", (double) volume);
+            org.json.JSONArray sounds = new org.json.JSONArray();
+            for (MediaCodecVideoConvertor.MixedSoundInfo info : mixedSoundInfos) {
+                org.json.JSONObject si = new org.json.JSONObject();
+                si.put("file", info.audioFile);
+                si.put("volume", (double) info.volume);
+                si.put("offset", info.audioOffset);
+                si.put("start", info.startTime);
+                si.put("duration", info.duration);
+                sounds.put(si);
+            }
+            o.put("sounds", sounds);
+            return o.toString();
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    public void mgramParseExtra(String string) {
+        if (string == null) {
+            return;
+        }
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(string);
+            mgramSpeed = (float) o.optDouble("speed", 1);
+            volume = (float) o.optDouble("volume", volume);
+            org.json.JSONArray sounds = o.optJSONArray("sounds");
+            if (sounds != null) {
+                mixedSoundInfos.clear();
+                for (int i = 0; i < sounds.length(); i++) {
+                    org.json.JSONObject si = sounds.getJSONObject(i);
+                    MediaCodecVideoConvertor.MixedSoundInfo info = new MediaCodecVideoConvertor.MixedSoundInfo(si.getString("file"));
+                    info.volume = (float) si.optDouble("volume", 1);
+                    info.audioOffset = si.optLong("offset", 0);
+                    info.startTime = si.optLong("start", 0);
+                    info.duration = si.optLong("duration", 0);
+                    mixedSoundInfos.add(info);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
     public boolean parseString(String string) {
         if (string.length() < 6) {
             return false;

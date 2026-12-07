@@ -1,3 +1,8 @@
+# 20
+Built-in GrapheneOS Camera: MGram Settings → Media → Camera in chats → Built-in (Android 10+) — photos, videos, the phone's modes, a QR scanner
+Fixed: the video speed and music are now kept when sending
+Fixed a crash when joining videos
+MGram Dark can now be turned off — the previous themes come back
 # 19
 MGram Dark theme in Material 3 style: MGram Settings → Appearance
 A row of favorite people above the chat list (can be turned off in Appearance)

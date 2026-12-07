@@ -1850,7 +1850,7 @@ public class MediaCodecVideoConvertor {
 
     public static class MixedSoundInfo {
 
-        final String audioFile;
+        public final String audioFile;
         public float volume = 1f;
         public long audioOffset;
         public long startTime;
