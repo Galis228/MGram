@@ -1118,6 +1118,7 @@ public class NotificationsController extends BaseController implements Notificat
             }
         }
 
+        MGramConfig.preloadMedia(messageObjects); // MGram: keep the media of messages that may get deleted
         if (messageObjects != null) {
             // MGram: no notifications from hidden chats (and from locked ones while the fake passcode is in use)
             for (int i = 0; i < messageObjects.size(); ++i) {

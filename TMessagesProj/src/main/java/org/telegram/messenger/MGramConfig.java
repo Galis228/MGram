@@ -55,6 +55,42 @@ public class MGramConfig {
     public static boolean backAnimation;
     /** Pixel-style haptics on switches and when sending. */
     public static boolean haptics;
+    /** A row of favorite people above the chat list (design B). */
+    public static boolean favoritesRowEnabled;
+    /** Download the media of incoming messages at once, so a deleted message keeps its photo, voice or file. */
+    public static boolean saveDeletedMedia;
+
+    /** MGram: called for new incoming messages; downloads their media (up to 20 MB) when "keep deleted media" is on. */
+    public static void preloadMedia(java.util.ArrayList<MessageObject> messages) {
+        load();
+        if (!saveDeleted || !saveDeletedMedia || messages == null) {
+            return;
+        }
+        for (int i = 0; i < messages.size(); i++) {
+            MessageObject m = messages.get(i);
+            if (m == null || m.isOut() || m.messageOwner == null || m.messageOwner.media == null) {
+                continue;
+            }
+            try {
+                FileLoader loader = FileLoader.getInstance(m.currentAccount);
+                if (m.isPhoto()) {
+                    TLRPC.PhotoSize size = FileLoader.getClosestPhotoSizeWithSize(m.photoThumbs, AndroidUtilities.getPhotoSize());
+                    if (size != null) {
+                        loader.loadFile(ImageLocation.getForObject(size, m.photoThumbsObject), m, "jpg", FileLoader.PRIORITY_LOW, 0);
+                    }
+                } else if (m.getDocument() != null && m.getSize() <= 20L * 1024 * 1024 && !m.isSticker() && !m.isAnimatedSticker()) {
+                    loader.loadFile(m.getDocument(), m, FileLoader.PRIORITY_LOW, 0);
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+    }
+
+    public static boolean favoritesRow() {
+        load();
+        return favoritesRowEnabled;
+    }
 
     /** Interface scale in percent (everything: text, buttons, avatars). Read before the settings are loaded. */
     public static int uiScale(android.content.Context context) {
@@ -124,6 +160,8 @@ public class MGramConfig {
         saveEdits = p.getBoolean("saveEdits", true);
         backAnimation = p.getBoolean("backAnim", true);
         haptics = p.getBoolean("haptics", true);
+        favoritesRowEnabled = p.getBoolean("favoritesRow", true);
+        saveDeletedMedia = p.getBoolean("saveDeletedMedia", false);
         loaded = true;
     }
 
@@ -168,6 +206,8 @@ public class MGramConfig {
             case "saveEdits": saveEdits = value; break;
             case "backAnim": backAnimation = value; break;
             case "haptics": haptics = value; break;
+            case "favoritesRow": favoritesRowEnabled = value; break;
+            case "saveDeletedMedia": saveDeletedMedia = value; break;
         }
     }
 

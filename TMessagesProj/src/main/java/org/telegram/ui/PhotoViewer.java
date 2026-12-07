@@ -7788,6 +7788,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         mgramSpeedItem.setVisibility(View.GONE);
         itemsLayout.addView(mgramSpeedItem, LayoutHelper.createLinear(48, 48));
         mgramSpeedItem.setOnClickListener(v -> mgramPickSpeed());
+
+        mgramMusicItem = new ImageView(parentActivity);
+        mgramMusicItem.setScaleType(ImageView.ScaleType.CENTER);
+        mgramMusicItem.setImageResource(R.drawable.msg_filled_data_music);
+        mgramMusicItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
+        mgramMusicItem.setContentDescription(getString(R.string.MGramVideoMusic));
+        mgramMusicItem.setVisibility(View.GONE);
+        itemsLayout.addView(mgramMusicItem, LayoutHelper.createLinear(48, 48));
+        mgramMusicItem.setOnClickListener(v -> mgramPickMusic());
         mgramSyncSpeedItem();
         compressItem.setOnClickListener(v -> {
             if (isCaptionOpen() || muteVideo) {
@@ -10021,6 +10030,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         videoEditedInfo.muted = muteVideo || sendPhotoType == SELECT_TYPE_AVATAR;
         final float mgramSpeed = sendPhotoType == SELECT_TYPE_AVATAR ? 1f : MGramEditor.getSpeed(mgramCurrentEntry());
+        final MGramEditor.Music mgramMusic = sendPhotoType == SELECT_TYPE_AVATAR || muteVideo ? null : MGramEditor.getMusic(mgramCurrentEntry());
+        if (mgramMusic != null) {
+            // MGram: background music, mixed with the video's sound or instead of it
+            org.telegram.messenger.video.MediaCodecVideoConvertor.MixedSoundInfo sound = new org.telegram.messenger.video.MediaCodecVideoConvertor.MixedSoundInfo(mgramMusic.path);
+            sound.volume = 1f;
+            sound.duration = Math.max(1, (long) (estimatedDuration / (mgramSpeed != 1f ? mgramSpeed : 1f))) * 1000L;
+            videoEditedInfo.mixedSoundInfos.add(sound);
+            if (!mgramMusic.keepOriginal) {
+                videoEditedInfo.volume = 0f;
+            }
+        }
         if (mgramSpeed != 1f) {
             videoEditedInfo.mgramSpeed = mgramSpeed;
             videoEditedInfo.estimatedDuration = Math.max(1, (long) (videoEditedInfo.estimatedDuration / mgramSpeed));
@@ -10032,6 +10052,73 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     // ---------- MGram: video speed, frame as photo, PNG, apply to all photos ----------
 
     private TextView mgramSpeedItem;
+    private ImageView mgramMusicItem;
+
+    private void mgramPickMusic() {
+        if (parentActivity == null || isCaptionOpen()) {
+            return;
+        }
+        final Object entry = mgramCurrentEntry();
+        String permission = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (Build.VERSION.SDK_INT >= 23 && parentActivity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            parentActivity.requestPermissions(new String[]{permission}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
+            return;
+        }
+        if (MGramEditor.getMusic(entry) != null) {
+            AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
+            builder.setTitle(getString(R.string.MGramVideoMusic));
+            builder.setMessage(MGramEditor.getMusic(entry).title);
+            builder.setPositiveButton(getString(R.string.MGramVideoMusicChange), (d, w) -> {
+                MGramEditor.setMusic(entry, null);
+                mgramPickMusic();
+            });
+            builder.setNegativeButton(getString(R.string.MGramVideoMusicRemove), (d, w) -> {
+                MGramEditor.setMusic(entry, null);
+                mgramMusicChanged(entry);
+            });
+            showAlertDialog(builder);
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            ArrayList<MGramEditor.Track> tracks = MGramEditor.queryMusic();
+            AndroidUtilities.runOnUIThread(() -> {
+                if (parentActivity == null) {
+                    return;
+                }
+                if (tracks.isEmpty()) {
+                    BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.info, getString(R.string.MGramVideoMusicNone)).show();
+                    return;
+                }
+                CharSequence[] labels = new CharSequence[tracks.size()];
+                for (int i = 0; i < tracks.size(); i++) {
+                    MGramEditor.Track t = tracks.get(i);
+                    String artist = t.artist == null || t.artist.contains("<unknown>") ? "" : t.artist + " — ";
+                    labels[i] = artist + t.title;
+                }
+                AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
+                builder.setTitle(getString(R.string.MGramVideoMusic));
+                builder.setItems(labels, (d, which) -> {
+                    MGramEditor.Track t = tracks.get(which);
+                    AlertDialog.Builder mode = new AlertDialog.Builder(parentActivity, resourcesProvider);
+                    mode.setTitle(labels[which]);
+                    mode.setItems(new CharSequence[]{getString(R.string.MGramVideoMusicMix), getString(R.string.MGramVideoMusicReplace)}, (d2, w2) -> {
+                        MGramEditor.setMusic(entry, new MGramEditor.Music(t.path, labels[which].toString(), w2 == 0));
+                        mgramMusicChanged(entry);
+                        BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.done, getString(R.string.MGramVideoMusicAdded)).show();
+                    });
+                    showAlertDialog(mode);
+                });
+                showAlertDialog(builder);
+            });
+        });
+    }
+
+    private void mgramMusicChanged(Object entry) {
+        if (entry instanceof MediaController.MediaEditState) {
+            ((MediaController.MediaEditState) entry).editedInfo = getCurrentVideoEditedInfo();
+        }
+        mgramSyncSpeedItem();
+    }
     private TextView mgramPngBtn;
 
     private Object mgramCurrentEntry() {
@@ -10052,6 +10139,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         boolean show = compressItem.getVisibility() == View.VISIBLE && isCurrentVideo && videoConvertSupported && sendPhotoType != SELECT_TYPE_AVATAR && !sendPhotoTypeIsGif;
         mgramSpeedItem.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (mgramMusicItem != null) {
+            mgramMusicItem.setVisibility(show && !muteVideo ? View.VISIBLE : View.GONE);
+            if (MGramEditor.getMusic(mgramCurrentEntry()) != null) {
+                mgramMusicItem.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_editMediaButton), PorterDuff.Mode.MULTIPLY));
+            } else {
+                mgramMusicItem.setColorFilter(null);
+            }
+        }
         if (show) {
             float speed = MGramEditor.getSpeed(mgramCurrentEntry());
             mgramSpeedItem.setText(MGramEditor.formatSpeed(speed));

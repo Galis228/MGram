@@ -425,6 +425,41 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void setForUserOrChat(TLObject object, Drawable avatarDrawable, Object parentObject, boolean animationEnabled, int vectorType, boolean big) {
+        // MGram: remember that this picture is an avatar, for the rounded-square shape
+        mgramAvatarPending = true;
+        try {
+            setForUserOrChatInternal(object, avatarDrawable, parentObject, animationEnabled, vectorType, big);
+        } finally {
+            mgramAvatarPending = false;
+            mgramAvatar = object instanceof TLRPC.User || object instanceof TLRPC.Chat;
+        }
+    }
+
+    private boolean mgramAvatar, mgramAvatarPending;
+    private final int[] mgramRadius = new int[4];
+
+    /** MGram: a round avatar becomes a rounded square when that shape is chosen in MGram Settings. */
+    private int[] mgramAvatarRadius(int[] radius, float w, float h) {
+        if (!mgramAvatar || !MGramConfig.avatarSquareShape || radius == null) {
+            return radius;
+        }
+        float min = Math.min(w, h);
+        if (min <= 0) {
+            return radius;
+        }
+        for (int a = 0; a < 4; a++) {
+            if (radius[a] < min / 2f - 1) {
+                return radius; // not a circle: keep its own shape
+            }
+        }
+        int r = (int) (min * 0.3f);
+        for (int a = 0; a < 4; a++) {
+            mgramRadius[a] = r;
+        }
+        return mgramRadius;
+    }
+
+    private void setForUserOrChatInternal(TLObject object, Drawable avatarDrawable, Object parentObject, boolean animationEnabled, int vectorType, boolean big) {
         if (parentObject == null) {
             parentObject = object;
         }
@@ -570,6 +605,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void setImage(ImageLocation mediaLocation, String mediaFilter, ImageLocation imageLocation, String imageFilter, ImageLocation thumbLocation, String thumbFilter, Drawable thumb, long size, String ext, Object parentObject, int cacheType) {
+        if (!mgramAvatarPending) {
+            mgramAvatar = false;
+        }
         if (allowLoadingOnAttachedOnly && !attachedToWindow) {
             if (setImageBackup == null) {
                 setImageBackup = new SetImageBackup();
@@ -1290,6 +1328,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
             roundRadius = this.roundRadius;
         }
         if (!useRoundRadius) roundRadius = emptyRoundRadius;
+        roundRadius = mgramAvatarRadius(roundRadius, imageW, imageH);
         if (drawable instanceof BitmapDrawable) {
             BitmapDrawable bitmapDrawable = (BitmapDrawable) drawable;
             if (drawable instanceof RLottieDrawable) {
@@ -1955,6 +1994,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
                 colorFilter = this.colorFilter;
             }
             if (!useRoundRadius) roundRadius = emptyRoundRadius;
+            roundRadius = mgramAvatarRadius(roundRadius, drawInBackground ? backgroundThreadDrawHolder.imageW : this.imageW, drawInBackground ? backgroundThreadDrawHolder.imageH : this.imageH);
 
             if (animation != null) {
                 animation.setRoundRadius(roundRadius);

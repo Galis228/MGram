@@ -520,4 +520,21 @@
     <string name="MGramTileProxy">Прокси MGram</string>
     <string name="MGramTileNoProxy">Прокси не добавлен</string>
     <string name="MGramSystemPicker">Системный выбор фото</string>
+    <string name="MGramLocalPin">Закрепить у себя</string>
+    <string name="MGramDarkTheme">Тема MGram Dark</string>
+    <string name="MGramDarkThemeApply">Включить</string>
+    <string name="MGramDarkThemeInfo">Тёмная тема в стиле Material 3: почти чёрный фон, лавандовые акценты, свои сообщения в фиолетовых пузырях, фон чата без узора. Вернуться можно в Настройках → Оформление.</string>
+    <string name="MGramSpeechToText">Расшифровка голосовых на телефоне</string>
+    <string name="MGramFavoritesRow">Избранные над чатами</string>
+    <string name="MGramVideoMusic">Музыка для видео</string>
+    <string name="MGramVideoMusicChange">Выбрать другую</string>
+    <string name="MGramVideoMusicRemove">Убрать музыку</string>
+    <string name="MGramVideoMusicNone">На телефоне не найдено музыки</string>
+    <string name="MGramVideoMusicMix">Смешать со звуком видео</string>
+    <string name="MGramVideoMusicReplace">Заменить звук видео</string>
+    <string name="MGramVideoMusicAdded">Музыка будет добавлена при отправке</string>
+    <string name="MGramJoinVideos">Склеить в одно видео</string>
+    <string name="MGramJoiningVideos">Склеиваю видео…</string>
+    <string name="MGramJoinFailed">Не удалось склеить видео (%1$s)</string>
+    <string name="MGramSaveDeletedMedia">Сохранять медиа удалённых (скачивать сразу)</string>
 </resources>

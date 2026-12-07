@@ -12391,4 +12391,21 @@
     <string name="MGramTileProxy">MGram proxy</string>
     <string name="MGramTileNoProxy">No proxy added</string>
     <string name="MGramSystemPicker">System photo picker</string>
+    <string name="MGramLocalPin">Pin on this device</string>
+    <string name="MGramDarkTheme">MGram Dark theme</string>
+    <string name="MGramDarkThemeApply">Turn on</string>
+    <string name="MGramDarkThemeInfo">A Material 3 dark theme: an almost black background, lavender accents, your messages in purple bubbles, a plain chat background. Switch back in Settings → Appearance.</string>
+    <string name="MGramSpeechToText">Voice to text on the phone</string>
+    <string name="MGramFavoritesRow">Favorites above chats</string>
+    <string name="MGramVideoMusic">Music for the video</string>
+    <string name="MGramVideoMusicChange">Choose another</string>
+    <string name="MGramVideoMusicRemove">Remove music</string>
+    <string name="MGramVideoMusicNone">No music found on the phone</string>
+    <string name="MGramVideoMusicMix">Mix with the video\'s sound</string>
+    <string name="MGramVideoMusicReplace">Replace the video\'s sound</string>
+    <string name="MGramVideoMusicAdded">The music is added when sending</string>
+    <string name="MGramJoinVideos">Join into one video</string>
+    <string name="MGramJoiningVideos">Joining videos…</string>
+    <string name="MGramJoinFailed">Could not join the videos (%1$s)</string>
+    <string name="MGramSaveDeletedMedia">Keep media of deleted messages (download at once)</string>
 </resources>

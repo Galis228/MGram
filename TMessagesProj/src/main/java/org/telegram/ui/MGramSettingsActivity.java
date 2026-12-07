@@ -97,6 +97,8 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int BUTTON_GUIDE_FAKE_PIN = 52;
     private static final int BUTTON_UI_SCALE = 53;
     private static final int BUTTON_CAMERA = 54;
+    private static final int BUTTON_MGRAM_DARK = 56;
+    private static final int BUTTON_SPEECH = 57;
     private static final int BUTTON_LUT_IMPORT = 55;
     private static final int LUT_ITEM = 20000;
     private static final int REQUEST_LUT = 4402;
@@ -109,7 +111,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
             SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27,
             SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30, SW_SAVE_EDITS = 31,
-            SW_BACK_ANIM = 32, SW_HAPTICS = 33;
+            SW_BACK_ANIM = 32, SW_HAPTICS = 33, SW_FAVORITES = 34, SW_DELETED_MEDIA = 35;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -140,6 +142,8 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_SAVE_EDITS: return "saveEdits";
             case SW_BACK_ANIM: return "backAnim";
             case SW_HAPTICS: return "haptics";
+            case SW_FAVORITES: return "favoritesRow";
+            case SW_DELETED_MEDIA: return "saveDeletedMedia";
         }
         return null;
     }
@@ -160,6 +164,8 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_SAVE_EDITS: return MGramConfig.saveEdits;
             case SW_BACK_ANIM: return MGramConfig.backAnimation;
             case SW_HAPTICS: return MGramConfig.haptics;
+            case SW_FAVORITES: return MGramConfig.favoritesRowEnabled;
+            case SW_DELETED_MEDIA: return MGramConfig.saveDeletedMedia;
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -381,12 +387,16 @@ public class MGramSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(getString(R.string.MGramPreviewInfo)));
         items.add(UItem.asCheck(BUTTON_SAVE_DELETED, getString(R.string.MGramSaveDeleted)).setChecked(MGramConfig.saveDeleted));
         items.add(sw(SW_SAVE_EDITS, getString(R.string.MGramSaveEdits)));
+        if (MGramConfig.saveDeleted) {
+            items.add(sw(SW_DELETED_MEDIA, getString(R.string.MGramSaveDeletedMedia)));
+        }
         items.add(UItem.asShadow(getString(R.string.MGramSaveDeletedInfo)));
         items.add(sw(SW_ALLOW_COPY, getString(R.string.MGramAllowCopy)));
         items.add(sw(SW_FORWARD_NO_AUTHOR, getString(R.string.MGramForwardNoAuthor)));
         items.add(sw(SW_SILENT, getString(R.string.MGramSilentDefault)));
         items.add(sw(SW_VOICE_SPEED, getString(R.string.MGramVoiceSpeedPerChat)));
         items.add(sw(BUTTON_TRANSLATE, getString(R.string.MGramTranslateButton)));
+        items.add(UItem.asButton(BUTTON_SPEECH, getString(R.string.MGramSpeechToText)));
         items.add(UItem.asShadow(getString(R.string.MGramMessagesInfo)));
     }
 
@@ -438,6 +448,11 @@ public class MGramSettingsActivity extends UniversalFragment {
         } else {
             items.add(UItem.asShadow(getString(R.string.MGramMaterialYouUnsupported)));
         }
+        Theme.ThemeInfo mgramDark = Theme.getTheme("MGram Dark");
+        boolean darkOn = mgramDark != null && Theme.getActiveTheme() == mgramDark;
+        items.add(UItem.asButton(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme), getString(darkOn ? R.string.MGramTileOn : R.string.MGramDarkThemeApply)));
+        items.add(UItem.asShadow(getString(R.string.MGramDarkThemeInfo)));
+        items.add(sw(SW_FAVORITES, getString(R.string.MGramFavoritesRow)));
         items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
         items.add(sw(SW_HIDE_PREMIUM, getString(R.string.MGramHidePremium)));
         items.add(UItem.asShadow(getString(R.string.MGramHidePremiumInfo)));
@@ -798,6 +813,22 @@ public class MGramSettingsActivity extends UniversalFragment {
             case BUTTON_CAMERA:
                 pickCamera();
                 return;
+            case BUTTON_SPEECH:
+                presentFragment(new org.telegram.ui.Dictation.SpeechSettingsActivity());
+                return;
+            case BUTTON_MGRAM_DARK: {
+                Theme.ThemeInfo theme = Theme.getTheme("MGram Dark");
+                if (theme != null) {
+                    Theme.setCurrentNightTheme(theme);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, theme, false, null, -1);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (listView != null && listView.adapter != null) {
+                            listView.adapter.update(true);
+                        }
+                    }, 300);
+                }
+                return;
+            }
             case BUTTON_LUT_IMPORT: {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -830,6 +861,9 @@ public class MGramSettingsActivity extends UniversalFragment {
         boolean handled = true;
         if (key != null) {
             MGramConfig.setBoolean(key, !switchValue(item.id));
+            if (item.id == SW_FAVORITES) {
+                getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+            }
             if (item.id == SW_AVATAR_SQUARE) {
                 previewView = null;
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
@@ -868,6 +902,11 @@ public class MGramSettingsActivity extends UniversalFragment {
                     break;
                 case BUTTON_SAVE_DELETED:
                     MGramConfig.setSaveDeleted(!MGramConfig.saveDeleted);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (listView != null && listView.adapter != null) {
+                            listView.adapter.update(true);
+                        }
+                    });
                     break;
                 case BUTTON_AUTO_UPDATE:
                     MGramConfig.setAutoUpdate(!MGramConfig.autoUpdate);

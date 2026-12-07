@@ -2756,6 +2756,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
+        if (org.telegram.messenger.MGramConfig.favoritesRow()) {
+            MediaDataController.getInstance(currentAccount).loadHints(true); // MGram: people for the favorites row
+        }
 
         if (arguments != null) {
             onlySelect = arguments.getBoolean("onlySelect", false);
@@ -10872,6 +10875,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (searchViewPager != null && searchViewPager.dialogsSearchAdapter != null) {
                 searchViewPager.dialogsSearchAdapter.notifyDataSetChanged();
             }
+            if (!onlySelect && org.telegram.messenger.MGramConfig.favoritesRow()) {
+                AndroidUtilities.runOnUIThread(() -> getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload)); // MGram: the favorites row
+            }
         } else if (id == NotificationCenter.didUpdateConnectionState) {
             int state = AccountInstance.getInstance(account).getConnectionsManager().getConnectionState();
             if (currentConnectionState != state) {
@@ -11198,7 +11204,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
         // MGram: hidden chats are left out of every chat list
-        return org.telegram.messenger.MGramPrivacy.filterDialogs(currentAccount, getDialogsArrayInternal(currentAccount, dialogsType, folderId, frozen));
+        ArrayList<TLRPC.Dialog> list = org.telegram.messenger.MGramPrivacy.filterDialogs(currentAccount, getDialogsArrayInternal(currentAccount, dialogsType, folderId, frozen));
+        if (dialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0) {
+            list = org.telegram.messenger.MGramPins.apply(currentAccount, list); // MGram: chats pinned on this device
+        }
+        return list;
     }
 
     private ArrayList<TLRPC.Dialog> getDialogsArrayInternal(int currentAccount, int dialogsType, int folderId, boolean frozen) {

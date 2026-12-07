@@ -259,6 +259,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     public final static int preview = 7;
     public final static int caption = 8;
     public final static int stars = 9;
+    public final static int mgram_join = 20;
 
     private ActionBarMenuSubItem spoilerItem;
     private ActionBarMenuSubItem compressItem;
@@ -809,6 +810,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         parentAlert.selectedMenuItem.addColoredGap(preview_gap);
         parentAlert.selectedMenuItem.addSubItem(open_in, R.drawable.msg_openin, LocaleController.getString(Build.VERSION.SDK_INT >= 33 ? R.string.MGramSystemPicker : R.string.OpenInExternalApp));
         compressItem = parentAlert.selectedMenuItem.addSubItem(compress, R.drawable.msg_filehq, LocaleController.getString(R.string.SendWithoutCompression));
+        parentAlert.selectedMenuItem.addSubItem(mgram_join, R.drawable.msg_video, LocaleController.getString(R.string.MGramJoinVideos));
+        parentAlert.selectedMenuItem.hideSubItem(mgram_join);
         parentAlert.selectedMenuItem.addSubItem(group, R.drawable.msg_ungroup, LocaleController.getString(R.string.SendWithoutGrouping));
         parentAlert.selectedMenuItem.addColoredGap(media_gap);
         spoilerItem = parentAlert.selectedMenuItem.addSubItem(spoiler, R.drawable.msg_spoiler, LocaleController.getString(R.string.EnablePhotoSpoiler));
@@ -3576,8 +3579,69 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         return 1;
     }
 
+    private ArrayList<String> mgramSelectedVideos() {
+        ArrayList<String> out = new ArrayList<>();
+        for (Object key : selectedPhotosOrder) {
+            Object o = selectedPhotos.get(key);
+            if (o instanceof MediaController.PhotoEntry) {
+                MediaController.PhotoEntry e = (MediaController.PhotoEntry) o;
+                if (e.isVideo && !TextUtils.isEmpty(e.path)) {
+                    out.add(e.path);
+                }
+            }
+        }
+        return out;
+    }
+
+    private void mgramJoinVideos() {
+        final ArrayList<String> paths = mgramSelectedVideos();
+        if (paths.size() < 2 || !(parentAlert.baseFragment instanceof org.telegram.ui.ChatActivity)) {
+            return;
+        }
+        final org.telegram.ui.ChatActivity chat = (org.telegram.ui.ChatActivity) parentAlert.baseFragment;
+        final android.app.Activity activity = chat.getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        parentAlert.dismiss(true);
+        final org.telegram.ui.ActionBar.AlertDialog progress = new org.telegram.ui.ActionBar.AlertDialog(activity, org.telegram.ui.ActionBar.AlertDialog.ALERT_TYPE_LOADING);
+        progress.setMessage(LocaleController.getString(R.string.MGramJoiningVideos));
+        final org.telegram.messenger.MGramVideoMerger merger = new org.telegram.messenger.MGramVideoMerger();
+        progress.setCanCancel(true);
+        progress.setOnCancelListener(d -> merger.cancel());
+        progress.show();
+        merger.merge(paths, new org.telegram.messenger.MGramVideoMerger.Callback() {
+            @Override
+            public void onProgress(int percent) {
+                progress.setProgress(percent);
+            }
+
+            @Override
+            public void onDone(String path) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                chat.openVideoEditor(path, null);
+            }
+
+            @Override
+            public void onError(String reason) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                android.widget.Toast.makeText(activity, LocaleController.formatString(R.string.MGramJoinFailed, reason), android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     @Override
     public void onMenuItemClick(int id) {
+        if (id == mgram_join) {
+            mgramJoinVideos();
+            return;
+        }
         if (id == caption) {
             parentAlert.setCaptionAbove(!parentAlert.captionAbove);
             captionItem.setState(!parentAlert.captionAbove, true);
@@ -3861,6 +3925,12 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         }
         if (count != 0) {
             parentAlert.selectedMenuItem.hideSubItem(open_in);
+        }
+        // MGram: "Join into one video" when two or more videos are selected in a chat
+        if (mgramSelectedVideos().size() >= 2 && parentAlert.editingMessageObject == null && parentAlert.baseFragment instanceof org.telegram.ui.ChatActivity) {
+            parentAlert.selectedMenuItem.showSubItem(mgram_join);
+        } else {
+            parentAlert.selectedMenuItem.hideSubItem(mgram_join);
         }
         if (count > 1) {
             parentAlert.selectedMenuItem.showSubItem(preview_gap);

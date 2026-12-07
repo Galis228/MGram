@@ -111,7 +111,8 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             VIEW_TYPE_GRAY_SECTION = 20,
             VIEW_TYPE_FORWARD_TO_STORIES_CELL = 21,
             VIEW_TYPE_HEADER_3 = 22,
-            VIEW_TYPE_DIALOG_COMMUNITY = 23;
+            VIEW_TYPE_DIALOG_COMMUNITY = 23,
+            VIEW_TYPE_MGRAM_FAVORITES = 40;
 
     private Context mContext;
     private ArchiveHintCell archiveHintCell;
@@ -182,7 +183,12 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
         isReordering = reordering;
     }
 
+    private boolean mgramHasFavorites;
+
     public int fixPosition(int position) {
+        if (mgramHasFavorites) {
+            position--;
+        }
         if (hasChatlistHint) {
             position--;
         }
@@ -640,7 +646,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
         return viewType != VIEW_TYPE_FLICKER && viewType != VIEW_TYPE_EMPTY && viewType != VIEW_TYPE_DIVIDER &&
                 viewType != VIEW_TYPE_SHADOW && viewType != VIEW_TYPE_HEADER &&
                 viewType != VIEW_TYPE_LAST_EMPTY && viewType != VIEW_TYPE_NEW_CHAT_HINT && viewType != VIEW_TYPE_CONTACTS_FLICKER &&
-                viewType != VIEW_TYPE_REQUIREMENTS && viewType != VIEW_TYPE_REQUIRED_EMPTY && viewType != VIEW_TYPE_STORIES && viewType != VIEW_TYPE_ARCHIVE_FULLSCREEN && viewType != VIEW_TYPE_GRAY_SECTION;
+                viewType != VIEW_TYPE_REQUIREMENTS && viewType != VIEW_TYPE_REQUIRED_EMPTY && viewType != VIEW_TYPE_STORIES && viewType != VIEW_TYPE_ARCHIVE_FULLSCREEN && viewType != VIEW_TYPE_GRAY_SECTION && viewType != VIEW_TYPE_MGRAM_FAVORITES;
     }
 
     private static final int SLOT_SHADOW_BACKGROUND = 101;
@@ -877,6 +883,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             case VIEW_TYPE_FOLDER_UPDATE_HINT:
                 view = new DialogsHintCell(mContext);
                 break;
+            case VIEW_TYPE_MGRAM_FAVORITES:
+                view = new org.telegram.ui.Components.MGramFavoritesRow(mContext, currentAccount, parentFragment);
+                break;
             case VIEW_TYPE_STORIES: {
                 view = new View(mContext) {
                     @Override
@@ -936,6 +945,10 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
     @Override
     public void onBindViewHolder(RecyclerView.ViewHolder holder, int i) {
         switch (holder.getItemViewType()) {
+            case VIEW_TYPE_MGRAM_FAVORITES: {
+                ((org.telegram.ui.Components.MGramFavoritesRow) holder.itemView).update();
+                break;
+            }
             case VIEW_TYPE_FORWARD_TO_STORIES_CELL: {
                 TLRPC.Dialog nextDialog = (TLRPC.Dialog) getItem(i + 1);
 
@@ -1755,6 +1768,15 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
 
         if (requestPeerType != null) {
             itemInternals.add(new ItemInternal(VIEW_TYPE_REQUIREMENTS));
+        }
+
+        // MGram: favorite people above the chat list (design B)
+        mgramHasFavorites = false;
+        if (dialogsType == 0 && folderId == 0 && communityId == 0 && !collapsedView && !isTransitionSupport && requestPeerType == null
+                && (filter == null || filter.isDefault()) && org.telegram.messenger.MGramConfig.favoritesRow()
+                && !org.telegram.ui.Components.MGramFavoritesRow.collect(currentAccount).isEmpty()) {
+            mgramHasFavorites = true;
+            itemInternals.add(new ItemInternal(VIEW_TYPE_MGRAM_FAVORITES, "mgram_favorites"));
         }
 
         if (collapsedView || isTransitionSupport) {

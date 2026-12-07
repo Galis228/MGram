@@ -1726,6 +1726,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int mgram_save_all = 305;
     private final static int mgram_lock_chat = 306;
     private final static int mgram_hide_chat = 307;
+    private final static int mgram_local_pin = 308;
     private boolean mgramAuthInProgress;
 
     private final static int topic_close = 60;
@@ -4115,6 +4116,11 @@ public class ChatActivity extends BaseFragment implements
                         mgramUpdateMenuToggles();
                         getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                     }
+                } else if (id == mgram_local_pin) {
+                    boolean pin = !org.telegram.messenger.MGramPins.isPinned(currentAccount, dialog_id);
+                    org.telegram.messenger.MGramPins.setPinned(currentAccount, dialog_id, pin);
+                    mgramUpdateMenuToggles();
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                 } else if (id == mgram_hide_chat) {
                     boolean hide = !MGramPrivacy.isHidden(currentAccount, dialog_id);
                     MGramPrivacy.setHidden(currentAccount, dialog_id, hide);
@@ -4552,6 +4558,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 headerItem.lazilyAddSubItem(mgram_lock_chat, R.drawable.msg_permissions, null, LocaleController.getString(R.string.MGramLockChat), false, false);
                 headerItem.lazilyAddSubItem(mgram_hide_chat, R.drawable.msg_archive_hide, null, LocaleController.getString(R.string.MGramHideChat), false, false);
+                headerItem.lazilyAddSubItem(mgram_local_pin, R.drawable.msg_pin, null, LocaleController.getString(R.string.MGramLocalPin), false, false);
                 headerItem.mgramBeforeShow = this::mgramUpdateMenuToggles;
                 MGramConfig.load();
                 if (MGramConfig.ghostRead) {
@@ -35136,6 +35143,7 @@ public class ChatActivity extends BaseFragment implements
         mgramSetSwitch(headerItem.getSubItem(mgram_ghost_chat), MGramConfig.isGhostChat(currentAccount, dialog_id));
         mgramSetSwitch(headerItem.getSubItem(mgram_lock_chat), MGramPrivacy.isLocked(currentAccount, dialog_id));
         mgramSetSwitch(headerItem.getSubItem(mgram_hide_chat), MGramPrivacy.isHidden(currentAccount, dialog_id));
+        mgramSetSwitch(headerItem.getSubItem(mgram_local_pin), org.telegram.messenger.MGramPins.isPinned(currentAccount, dialog_id));
         // with the fake passcode the privacy items are not offered
         View lock = headerItem.getSubItem(mgram_lock_chat), hide = headerItem.getSubItem(mgram_hide_chat);
         if (lock != null) lock.setVisibility(MGramPrivacy.decoyMode ? View.GONE : View.VISIBLE);

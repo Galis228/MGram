@@ -535,6 +535,67 @@ public class MGramEditor {
         return s.replace('.', LocaleController.getInstance().getCurrentLocale().getLanguage().equals("ru") ? ',' : '.') + "×";
     }
 
+    // ---------- background music for videos ----------
+
+    public static class Music {
+        public final String path;
+        public final String title;
+        public final boolean keepOriginal;
+
+        public Music(String path, String title, boolean keepOriginal) {
+            this.path = path;
+            this.title = title;
+            this.keepOriginal = keepOriginal;
+        }
+    }
+
+    private static final Map<Object, Music> music = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static Music getMusic(Object entry) {
+        return entry == null ? null : music.get(entry);
+    }
+
+    public static void setMusic(Object entry, Music m) {
+        if (entry == null) {
+            return;
+        }
+        if (m == null) {
+            music.remove(entry);
+        } else {
+            music.put(entry, m);
+        }
+    }
+
+    public static class Track {
+        public String path, title, artist;
+        public long duration;
+    }
+
+    /** Music files on the phone, newest first (needs the audio permission). */
+    public static ArrayList<Track> queryMusic() {
+        ArrayList<Track> out = new ArrayList<>();
+        String[] projection = {android.provider.MediaStore.Audio.Media.DATA, android.provider.MediaStore.Audio.Media.TITLE,
+                android.provider.MediaStore.Audio.Media.ARTIST, android.provider.MediaStore.Audio.Media.DURATION};
+        try (android.database.Cursor c = ApplicationLoader.applicationContext.getContentResolver().query(
+                android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection,
+                android.provider.MediaStore.Audio.Media.IS_MUSIC + " != 0", null,
+                android.provider.MediaStore.Audio.Media.DATE_ADDED + " DESC")) {
+            while (c != null && c.moveToNext() && out.size() < 300) {
+                Track t = new Track();
+                t.path = c.getString(0);
+                t.title = c.getString(1);
+                t.artist = c.getString(2);
+                t.duration = c.getLong(3);
+                if (!TextUtils.isEmpty(t.path) && new File(t.path).exists()) {
+                    out.add(t);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return out;
+    }
+
     // ---------- camera ----------
 
     public static final int CAMERA_STANDARD = 0, CAMERA_SYSTEM = 1, CAMERA_ENHANCED = 2;

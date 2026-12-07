@@ -1,3 +1,12 @@
+# 19
+MGram Dark theme in Material 3 style: MGram Settings → Appearance
+A row of favorite people above the chat list (can be turned off in Appearance)
+Rounded-square avatars everywhere: profile, groups, contact lists
+Pin a chat on this device beyond Telegram's limit: chat menu ⋮ → Pin on this device
+Join videos: select several videos in attachments → ⋮ → Join into one video
+Music for videos: the note button in the video editor — mix with the sound or replace it
+Keep media of deleted messages: MGram Settings → Messages
+Shortcut to on-device voice to text in MGram Settings → Messages
 # 18
 Fixed a crash when leaving drawing on a video
 # 17
