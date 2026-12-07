@@ -1,3 +1,5 @@
+# 18
+Fixed a crash when leaving drawing on a video
 # 17
 Crash report: if MGram closes because of an error, the next start offers to send a report to Saved Messages
 Changing the video speed keeps the sound, its tempo follows without distorting voices

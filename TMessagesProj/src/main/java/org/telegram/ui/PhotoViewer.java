@@ -7371,6 +7371,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         btnLayout = new LinearLayout(parentActivity);
         btnLayout.setOrientation(LinearLayout.HORIZONTAL);
+        btnLayout.setBaselineAligned(false); // MGram: the text button "PNG"
 
         eraseBtn = new BlurButton();
         eraseBtn.wrapContent();
@@ -7683,6 +7684,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         };
         itemsLayout.setOrientation(LinearLayout.HORIZONTAL);
+        itemsLayout.setBaselineAligned(false); // MGram: the text button "1×" must not need baseline data the custom measure skips
         itemsLayout.setPadding(dp(2), 0, dp(2), 0);
         itemsLayout.setBackground(iBlur3FactoryFrostedLiquidGlass.create(itemsLayout)
             .setColorProvider(BlurredBackgroundProviderImpl.photoViewer(resourcesProvider))
