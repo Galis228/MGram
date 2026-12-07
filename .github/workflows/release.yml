@@ -111,7 +111,25 @@ jobs:
           cp TMessagesProj_App/build/outputs/apk/afat/release/app.apk "$file"
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          git log -1 --format='%B' | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
+          # Release notes: the "What's new" section of this build (the same text the app shows), in Russian
+          python3 - "$MGRAM_BUILD_NUMBER" <<'PY' > notes.txt
+          import sys
+          build = int(sys.argv[1])
+          sections, current = [], None
+          for line in open('TMessagesProj/src/main/res/raw/mgram_changelog_ru.txt', encoding='utf-8'):
+              line = line.strip()
+              if line.startswith('# '):
+                  current = [int(line[2:]), []]
+                  sections.append(current)
+              elif line and current:
+                  current[1].append(line)
+          chosen = next((s for s in sections if s[0] == build), sections[0] if sections else None)
+          print('## Что нового\n')
+          for item in (chosen[1] if chosen else []):
+              print('- ' + item)
+          print('\n---\n')
+          print('**Установка:** скачайте APK ниже и откройте его на телефоне. Если MGram уже установлен, обновление придёт само.')
+          PY
 
       - name: Publish release
         uses: softprops/action-gh-release@v2

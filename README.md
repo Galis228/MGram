@@ -1,46 +1,96 @@
-## Telegram messenger for Android
+<p align="center">
+  <img src="docs/mgram-icon.png" width="120" alt="MGram">
+</p>
 
-[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
-This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
+<h1 align="center">MGram</h1>
 
-## Creating your Telegram Application
+<p align="center">
+  Неофициальный клиент Telegram для Android в стиле Material 3 — с режимом «призрака»,<br>
+  сохранением удалённых сообщений, приватностью и мощным редактором фото и видео.
+</p>
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+<p align="center">
+  <a href="https://github.com/Galis228/MGram/releases/latest"><img src="https://img.shields.io/github/v/release/Galis228/MGram?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C&style=for-the-badge&color=7E57C2" alt="Скачать"></a>
+  <img src="https://img.shields.io/badge/Android-6%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 6+">
+  <img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--2.0-blue?style=for-the-badge" alt="GPL-2.0">
+</p>
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+---
 
-### API, Protocol documentation
+MGram основан на исходном коде [Telegram для Android](https://github.com/DrKLO/Telegram) и работает с обычным аккаунтом Telegram: все чаты, каналы и контакты на месте. Это **неофициальное приложение**, оно не связано с Telegram FZ-LLC.
 
-Telegram API manuals: https://core.telegram.org/api
+## Установка
 
-MTproto protocol manuals: https://core.telegram.org/mtproto
+1. Скачайте файл `MGram-…apk` из [последнего релиза](https://github.com/Galis228/MGram/releases/latest).
+2. Откройте его на телефоне и разрешите установку из этого источника, если Android попросит.
+3. Войдите в свой аккаунт Telegram.
 
-### Compilation Guide
+MGram ставится рядом с официальным Telegram и не мешает ему. Обновления приходят сами: MGram проверяет GitHub и предлагает установить новую сборку, а после обновления показывает, что изменилось.
 
-**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
+## Возможности
 
-You will require Android Studio 2025.1.4, Android NDK 27.2.12479018 and Android SDK 36.
+Почти всё собрано в разделе **Настройки → Настройки MGram**.
 
-1. Clone the Telegram source code with its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/DrKLO/Telegram.git Telegram
+### 👻 Призрак
+- Не показывать «в сети», «печатает» и отметки о прочтении — для всех чатов или для отдельных.
+- Смотреть истории незаметно.
+- Прочитать сообщение, оставаясь невидимым, и отметить прочитанным, когда захочется.
+
+### 💬 Сообщения
+- Удалённые сообщения остаются у вас с пометкой «удалено», медиа можно сохранять заранее.
+- История правок каждого сообщения — прямо в меню сообщения.
+- Копирование и сохранение даже там, где это запрещено; пересылка без автора.
+- Свои имена и заметки для контактов (видны только вам).
+- Перевод сообщений, расшифровка голосовых прямо на телефоне, скорость голосовых до 3×.
+- Переход к первому сообщению и к любой дате, сохранение всех медиа чата разом.
+
+### 🔒 Приватность
+- Блокировка отдельных чатов отпечатком пальца.
+- Скрытые чаты — пропадают из списка, поиска и уведомлений.
+- Фейковый код-пароль: открывает MGram, но скрытые и заблокированные чаты остаются закрыты.
+- Защита от скриншотов для отдельных чатов, тихие часы, уведомления о новых входах в аккаунт.
+- Удаление геометки и данных камеры из отправляемых фото.
+
+### 📷 Камера и редактор
+- Встроенная камера [GrapheneOS Camera](https://github.com/GrapheneOS/Camera) с режимами телефона (ночь, HDR, портрет) — или камера телефона, например Google Камера.
+- Готовые фильтры, свои пресеты и LUT-файлы (`.cube`), размытие лиц, одна обработка на весь альбом.
+- Скорость видео от 0,25× до 4× со звуком без искажения голоса, музыка для видео, склейка нескольких видео в одно.
+- Сохранение кадра из видео и вырезанного объекта в PNG.
+
+### 🎨 Внешний вид
+- Material You — цвета из обоев телефона, тема MGram Dark.
+- Скруглённо-квадратные аватарки, ряд избранных над чатами, масштаб интерфейса.
+- Жест «назад» в стиле Android 14+, тактильная отдача, четыре иконки приложения на выбор.
+
+### 📱 Интеграция с Android
+- Плитки в шторке: «Призрак» и «Прокси».
+- Системный выбор фото без доступа ко всей галерее.
+- Виджеты в цветах Material You, закрепление чатов «только у себя» сверх лимита Telegram.
+
+## Сборка из исходников
+
+Нужны Android Studio, Android SDK 36, NDK 27.2 и CMake 3.22.1.
+
+1. Получите свои `api_id` и `api_hash` на [my.telegram.org](https://my.telegram.org/apps).
+2. Создайте в корне `local.properties`:
+   ```properties
+   sdk.dir=/путь/к/android-sdk
+   MGRAM_API_ID=ваш_api_id
+   MGRAM_API_HASH=ваш_api_hash
+   MGRAM_ABIS=arm64-v8a
    ```
-   In case you forgot the `--recursive` flag, change to the `Telegram` directory and run:
+3. Соберите:
    ```bash
-   git submodule init && git submodule update --init --recursive --depth=1
+   ./gradlew :TMessagesProj_App:assembleAfatDebug
    ```
-2. Copy your release.keystore into TMessagesProj/config
-3. Fill out RELEASE_KEY_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_STORE_PASSWORD in gradle.properties to access your  release.keystore
-4.  Go to https://console.firebase.google.com/, create two android apps with application IDs org.telegram.messenger and org.telegram.messenger.beta, turn on firebase messaging and download google-services.json, which should be copied to the same folder as TMessagesProj.
-5. Open the project in the Studio (note that it should be opened, NOT imported).
-6. Fill out values in TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java – there’s a link for each of the variables showing where and which data to obtain.
-7. You are ready to compile Telegram.
 
-### Localization
+Релизы собирает GitHub Actions (`.github/workflows/release.yml`) при каждом изменении кода в `main`.
 
-We moved all translations to https://translations.telegram.org/en/android/. Please use it.
+## Благодарности и лицензии
+
+- [Telegram для Android](https://github.com/DrKLO/Telegram) — GPL-2.0. MGram распространяется на тех же условиях, весь его код открыт.
+- [GrapheneOS Camera](https://github.com/GrapheneOS/Camera) — MIT. Текст лицензии — в `TMessagesProj_Modules/grapheneos_camera/LICENSE` и в приложении.
+- [AndroidX Media3](https://github.com/androidx/media) — Apache-2.0.
+- Шрифт [Outfit](https://fonts.google.com/specimen/Outfit) — SIL Open Font License.
+
+Telegram — товарный знак Telegram FZ-LLC. MGram использует [API Telegram](https://core.telegram.org/api) и соблюдает его [условия](https://core.telegram.org/api/terms).
