@@ -113,7 +113,7 @@ public class MGramSettingsActivity extends UniversalFragment {
     private static final int SW_GHOST_STORIES = 20, SW_ALLOW_COPY = 21, SW_FORWARD_NO_AUTHOR = 22,
             SW_SILENT = 23, SW_VOICE_SPEED = 24, SW_STRIP_EXIF = 25, SW_DEV_MODE = 26, SW_LOGIN_ALERTS = 27,
             SW_MATERIAL_YOU = 28, SW_HIDE_PREMIUM = 29, SW_AVATAR_SQUARE = 30, SW_SAVE_EDITS = 31,
-            SW_BACK_ANIM = 32, SW_HAPTICS = 33, SW_FAVORITES = 34, SW_DELETED_MEDIA = 35;
+            SW_BACK_ANIM = 32, SW_HAPTICS = 33, SW_FAVORITES = 34, SW_DELETED_MEDIA = 35, SW_HIDE_NEWS = 36;
     // Telegram's own settings shown here too
     private static final int TG_PHOTO_HD = 40, TG_AUTOPLAY_GIFS = 41, TG_AUTOPLAY_VIDEO = 42, TG_ANIMATED_STICKERS = 43;
 
@@ -146,6 +146,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_HAPTICS: return "haptics";
             case SW_FAVORITES: return "favoritesRow";
             case SW_DELETED_MEDIA: return "saveDeletedMedia";
+            case SW_HIDE_NEWS: return "hideNewsFeed";
         }
         return null;
     }
@@ -168,6 +169,7 @@ public class MGramSettingsActivity extends UniversalFragment {
             case SW_HAPTICS: return MGramConfig.haptics;
             case SW_FAVORITES: return MGramConfig.favoritesRowEnabled;
             case SW_DELETED_MEDIA: return MGramConfig.saveDeletedMedia;
+            case SW_HIDE_NEWS: return MGramConfig.hideNewsFeedEnabled;
             case TG_PHOTO_HD: return SharedConfig.photoHighQualityDefault;
             case TG_AUTOPLAY_GIFS: return SharedConfig.isAutoplayGifs();
             case TG_AUTOPLAY_VIDEO: return SharedConfig.isAutoplayVideo();
@@ -455,6 +457,7 @@ public class MGramSettingsActivity extends UniversalFragment {
         boolean darkOn = mgramDark != null && Theme.getActiveTheme() == mgramDark;
         items.add(UItem.asCheck(BUTTON_MGRAM_DARK, getString(R.string.MGramDarkTheme)).setChecked(darkOn));
         items.add(UItem.asShadow(getString(R.string.MGramDarkThemeInfo)));
+        items.add(sw(SW_HIDE_NEWS, getString(R.string.MGramHideNewsFeed)));
         items.add(sw(SW_FAVORITES, getString(R.string.MGramFavoritesRow)));
         items.add(sw(SW_AVATAR_SQUARE, getString(R.string.MGramAvatarSquare)));
         items.add(sw(SW_HIDE_PREMIUM, getString(R.string.MGramHidePremium)));
@@ -930,6 +933,14 @@ public class MGramSettingsActivity extends UniversalFragment {
         boolean handled = true;
         if (key != null) {
             MGramConfig.setBoolean(key, !switchValue(item.id));
+            if (item.id == SW_HIDE_NEWS) {
+                // the tabs follow at once
+                for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    if (org.telegram.messenger.UserConfig.getInstance(a).isClientActivated()) {
+                        NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.callTabsVisibleToggled);
+                    }
+                }
+            }
             if (item.id == SW_FAVORITES) {
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
             }

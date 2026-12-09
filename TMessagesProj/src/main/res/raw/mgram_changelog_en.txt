@@ -1,3 +1,5 @@
+# 23
+The news feed can be hidden: MGram Settings → Appearance → Hide the news feed — Contacts come back in its place
 # 22
 Fixed: music and video speed now apply on every send, even when the same video was sent before
 # 21

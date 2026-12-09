@@ -12412,4 +12412,5 @@
     <string name="MGramCameraLicense">Built-in camera license (GrapheneOS Camera, MIT)</string>
     <string name="MGramVideoLog">Send the video log to Saved Messages</string>
     <string name="MGramVideoLogEmpty">The log is empty — send a video with music or speed first</string>
+    <string name="MGramHideNewsFeed">Hide the news feed</string>
 </resources>

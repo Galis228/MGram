@@ -541,4 +541,5 @@
     <string name="MGramCameraLicense">Лицензия встроенной камеры (GrapheneOS Camera, MIT)</string>
     <string name="MGramVideoLog">Отправить журнал видео в Избранное</string>
     <string name="MGramVideoLogEmpty">Журнал пуст — сначала отправьте видео с музыкой или скоростью</string>
+    <string name="MGramHideNewsFeed">Скрыть ленту новостей</string>
 </resources>

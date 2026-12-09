@@ -59,6 +59,13 @@ public class MGramConfig {
     public static boolean favoritesRowEnabled;
     /** Download the media of incoming messages at once, so a deleted message keeps its photo, voice or file. */
     public static boolean saveDeletedMedia;
+    /** Hide the News tab (Telegram's news feed); Contacts come back in its place. */
+    public static boolean hideNewsFeedEnabled;
+
+    public static boolean hideNewsFeed() {
+        load();
+        return hideNewsFeedEnabled;
+    }
 
     /** MGram: called for new incoming messages; downloads their media (up to 20 MB) when "keep deleted media" is on. */
     public static void preloadMedia(java.util.ArrayList<MessageObject> messages) {
@@ -162,6 +169,7 @@ public class MGramConfig {
         haptics = p.getBoolean("haptics", true);
         favoritesRowEnabled = p.getBoolean("favoritesRow", true);
         saveDeletedMedia = p.getBoolean("saveDeletedMedia", false);
+        hideNewsFeedEnabled = p.getBoolean("hideNewsFeed", false);
         loaded = true;
     }
 
@@ -208,6 +216,7 @@ public class MGramConfig {
             case "haptics": haptics = value; break;
             case "favoritesRow": favoritesRowEnabled = value; break;
             case "saveDeletedMedia": saveDeletedMedia = value; break;
+            case "hideNewsFeed": hideNewsFeedEnabled = value; break;
         }
     }
 
