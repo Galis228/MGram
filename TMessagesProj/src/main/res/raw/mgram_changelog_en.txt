@@ -1,3 +1,5 @@
+# 24
+Fixed: an empty strip above the chat list in the unread-only mode. Show all chats — long-press the All chats tab
 # 23
 The news feed can be hidden: MGram Settings → Appearance → Hide the news feed — Contacts come back in its place
 # 22

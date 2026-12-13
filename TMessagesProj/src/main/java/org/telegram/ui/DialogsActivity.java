@@ -9204,7 +9204,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         bannerSelectedType = selectedType;
         final MessagesController.DialogFilter filter = getUnreadOnlyBannerFilter();
         bannerSelectedType = -1;
-        final boolean visible = filter != null && getMessagesController().getDialogFilters().size() > 1 && getMessagesController().isFilterUnreadOnly(filter);
+        // MGram: the "Show all chats" banner under the folder tabs takes its place but is not drawn (an empty strip);
+        // the unread-only mode is switched off from the tab's long-press menu instead
+        final boolean visible = false;
         filterTabsView.setUnreadOnlyBannerVisible(visible, animated && filterTabsView.getVisibility() == View.VISIBLE);
     }
 
