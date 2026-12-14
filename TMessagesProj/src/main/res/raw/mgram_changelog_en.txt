@@ -1,3 +1,5 @@
+# 25
+Fixed: the favorites row no longer gets in the way of pulling the list down to open the archive
 # 24
 Fixed: an empty strip above the chat list in the unread-only mode. Show all chats — long-press the All chats tab
 # 23

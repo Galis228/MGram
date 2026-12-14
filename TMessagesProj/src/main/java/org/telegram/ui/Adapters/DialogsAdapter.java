@@ -1671,6 +1671,30 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
     }
 
     private void updateItemList() {
+        updateItemListInternal();
+        // MGram: the favorites row goes right after the archive row, so pulling down for the archive works as before
+        int fav = -1;
+        for (int i = 0; i < itemInternals.size(); i++) {
+            if (itemInternals.get(i).viewType == VIEW_TYPE_MGRAM_FAVORITES) {
+                fav = i;
+                break;
+            }
+        }
+        if (fav >= 0) {
+            ItemInternal row = itemInternals.remove(fav);
+            int target = -1;
+            for (int i = 0; i < itemInternals.size(); i++) {
+                ItemInternal it = itemInternals.get(i);
+                if (it.viewType == VIEW_TYPE_DIALOG) {
+                    target = it.dialog instanceof TLRPC.TL_dialogFolder ? i + 1 : i;
+                    break;
+                }
+            }
+            itemInternals.add(target >= 0 ? target : Math.min(fav, itemInternals.size()), row);
+        }
+    }
+
+    private void updateItemListInternal() {
         if (communityId != 0) {
             updateItemListForCommunity();
             return;
